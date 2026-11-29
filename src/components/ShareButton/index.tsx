@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { View, Text, Button, Image } from '@tarojs/components'
-import Taro from '@tarojs/taro'
+
 import Icon from '../Icon'
 import ShareImageSheet from '../ShareImageSheet'
 import OverlaySheet from '../OverlaySheet'
@@ -35,6 +35,8 @@ export interface ShareButtonProps {
   label?: string
   /** 覆写外层样式（改动说明 v1.60.0：详情页底部次级按钮行需要 flex:1 让分享按钮占满一格） */
   style?: CSSProperties
+  /** 纵向布局（详情页底部操作条用）：图标在上、文字在下 */
+  column?: boolean
   /** 图标与文字颜色（默认次要文字色；详情页用主题色强调分享是引流入口） */
   color?: string
 }

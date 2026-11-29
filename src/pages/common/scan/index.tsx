@@ -1,7 +1,10 @@
 // 扫码页（非 RN 端兜底）：小程序直接用 Taro.scanCode，H5 提示改用小程序/App。
 // 入口在 utils/scanRoute 的 scanAndOpen：RN 端才会真正跳到本页的 .rn.tsx 实现。
 import { View, Text } from '@tarojs/components'
-import Taro, { useEffect } from '@tarojs/taro'
+// 改动说明（2026-11-29 修复）：useEffect 属 React，@tarojs/taro 并不导出；此前取到 undefined，
+// 扫码页一进入就抛 TypeError（小程序/H5 都受影响）
+import Taro from '@tarojs/taro'
+import { useEffect } from 'react'
 import NavBar from '../../../components/NavBar'
 import { useTheme } from '../../../hooks/useTheme'
 import { parseScanResult, scanTargetUrl } from '../../../utils/scanRoute'

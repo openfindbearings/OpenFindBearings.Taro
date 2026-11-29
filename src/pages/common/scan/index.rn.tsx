@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import Taro from '@tarojs/taro'
-import { Camera } from 'react-native-camera-kit'
+import { Camera, CameraType } from 'react-native-camera-kit'
 import { parseScanResult, scanTargetUrl } from '../../../utils/scanParse'
 import { showTip } from '../../../utils/toast'
 
@@ -56,7 +56,7 @@ export default function ScanPage() {
         {granted && !cameraError ? (
           <Camera
             style={StyleSheet.absoluteFill}
-            cameraType="back"
+            cameraType={CameraType.Back}
             scanBarcode
             showFrame
             laserColor="rgba(0,0,0,0)"

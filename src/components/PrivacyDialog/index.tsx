@@ -85,8 +85,6 @@ export default function PrivacyDialog() {
         bottom: 0,
         zIndex: 10000,
         backgroundColor: 'rgba(0,0,0,0.55)',
-        display: 'flex',
-        display: 'flex', alignItems: 'center',
         display: 'flex', flexDirection: 'column', justifyContent: 'center'
       }}
     >

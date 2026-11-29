@@ -2,7 +2,7 @@
 // 改动说明（v1.4.23）：覆盖层改用 OverlaySheet（H5/小程序 fixed、RN Modal），
 // 修复面板嵌在滚动内容里被裁剪、与页面按钮重叠的问题；图片按 3:4 展示海报。
 import { View, Text, Image } from '@tarojs/components'
-import Taro from '@tarojs/taro'
+
 import Icon from '../Icon'
 import OverlaySheet from '../OverlaySheet'
 import { useTheme } from '../../hooks/useTheme'

@@ -8,7 +8,7 @@
 //   不依赖 Animated / reanimated / pager-view，纯 JS，无需重编 APK。
 import { useEffect, useRef, useState } from 'react'
 import { PanResponder } from 'react-native'
-import { View, Text } from '@tarojs/components'
+import { View } from '@tarojs/components'
 import { useTheme } from '../../hooks/useTheme'
 import { useFs } from '../../hooks/useFontScale'
 import type { AchievementItem } from '../../services/achievements'
@@ -110,7 +110,7 @@ export default function MedalGallery({ pages, avatarUrl, avatarIcon, name, subti
         {pages.length > 1 && (
           <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 4, marginBottom: 10 }}>
             {pages.map((p, i) => (
-              <View key={p.label} style={{ width: 6, height: 6, borderRadius: 3, marginLeft: 3, marginRight: 3, backgroundColor: i === Math.round(pos) ? t.primary : t.borderColor }} />
+              <View key={p.label} style={{ width: 6, height: 6, borderRadius: 3, marginLeft: 3, marginRight: 3, backgroundColor: i === Math.round(pos) ? t.primary : t.border }} />
             ))}
           </View>
         )}

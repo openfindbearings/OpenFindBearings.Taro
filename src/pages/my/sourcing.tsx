@@ -195,7 +195,7 @@ export default function MySourcingPage() {
                     <Text style={{ ...fs(10), color: t.primary, fontWeight: '700' }}>邀请</Text>
                   </View>
                 )}
-                <View style={{ paddingLeft: 8, paddingRight: 8, paddingTop: 2, paddingBottom: 2, borderRadius: 8, backgroundColor: open ? t.primaryLight : t.bgMain }}>
+                <View style={{ paddingLeft: 8, paddingRight: 8, paddingTop: 2, paddingBottom: 2, borderRadius: 8, backgroundColor: open ? t.primaryLight : t.bgPage }}>
                   <Text style={{ ...fs(11), color: open ? t.primary : t.textTertiary }}>{demandStatusText(item.status)}</Text>
                 </View>
               </View>
@@ -262,7 +262,7 @@ export default function MySourcingPage() {
               <View
                 key={card.id}
                 onClick={() => void doPin(card)}
-                style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginTop: 12, padding: 12, borderRadius: 12, borderStyle: 'solid', borderWidth: 1, borderColor: t.borderColor, backgroundColor: t.bgMain }}
+                style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginTop: 12, padding: 12, borderRadius: 12, borderStyle: 'solid', borderWidth: 1, borderColor: t.border, backgroundColor: t.bgPage }}
               >
                 <Icon name={card.icon || 'arrow-up-circle'} size={20} color={t.primary} />
                 <View style={{ flex: 1, marginLeft: 10 }}>

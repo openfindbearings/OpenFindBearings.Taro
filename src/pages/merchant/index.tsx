@@ -77,6 +77,9 @@ function MerchantCard({ m, swipeOpenId, onSwipeOpenChange }: MerchantCardProps) 
   //   「设为默认」只改后端偏好，下次冷启动/TabBar 用它
   const defaultMerchantId = useMerchantStore((s) => s.defaultMerchantId)
   const setDefaultMerchant = useMerchantStore((s) => s.setDefaultMerchant)
+  // 改动说明（2026-11-29 修复）：卡片内直接调用 switchMerchant，但此前只在页面组件取过，
+  // 卡片里是未定义标识符，点「切换」或点非当前商户卡会抛 ReferenceError（构建期不报，运行期崩）
+  const switchMerchant = useMerchantStore((s) => s.switchMerchant)
 
   const isCurrent = m.merchantId === currentMerchantId
   const isActive = m.status === 'Active'
@@ -298,11 +301,6 @@ export default function MerchantPage() {
   const applications = useMerchantStore((s) => s.applications)
   const pendingCount = useMerchantStore((s) => s.pendingCount)
   const fetchApplications = useMerchantStore((s) => s.fetchApplications)
-  // 改动说明（v1.4.28 批次二）：列表页是唯一切换入口——「切换」立即进该商户工作台，
-  //   「设为默认」只改后端偏好，下次冷启动/TabBar 用它
-  const switchMerchant = useMerchantStore((s) => s.switchMerchant)
-  const defaultMerchantId = useMerchantStore((s) => s.defaultMerchantId)
-  const setDefaultMerchant = useMerchantStore((s) => s.setDefaultMerchant)
 
   // 左滑互斥：全页同时只允许一张卡处于展开态，记录展开卡的 merchantId
   const [swipeOpenId, setSwipeOpenId] = useState<string | null>(null)

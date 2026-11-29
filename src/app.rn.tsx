@@ -30,7 +30,12 @@ class App extends Component<PropsWithChildren> {
     // 改动说明：挂载 PrivacyDialog（RN 原生 Modal 自绘隐私弹窗），接收 showPrivacyDialog() 信号
     return (
       <SafeAreaProvider>
-        {this.props.children}
+        {/* 改动说明（2026-11-29 修复）：两个组件引入后一直没挂载，RN 端既没有渲染兜底（白屏防护）
+            也没有实体返回键统一处理 */}
+        <ErrorBoundary>
+          <GlobalBackGuard />
+          {this.props.children}
+        </ErrorBoundary>
         <PrivacyDialog />
         <ConfirmDialog />
         <MerchantSwitchSheet />

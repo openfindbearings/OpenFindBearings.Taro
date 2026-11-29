@@ -56,6 +56,8 @@ export interface BrandRef extends HomeRef {
   searchPinyin?: string
   /** 品牌名首字母检索键（服务端计算下发） */
   searchInitials?: string
+  /** 品牌名模糊归一检索键（服务端计算下发；v1.7.x 起 BFF BrandDto 已含，前端此前漏登记致搜索该路恒不命中） */
+  searchPinyinFuzzy?: string
 }
 
 /** 首页聚合响应 */

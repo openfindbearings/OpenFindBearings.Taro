@@ -98,7 +98,8 @@ export default function PublishIdentitySheet({ visible, items, currentId, onPick
 function createStyles(
   bg: string,
   textPrimary: string,
-  textSecondary: string,
+  // 说明（2026-11-29 清理）：该形参在样式表内未使用，按 TS 约定加下划线前缀消除告警（实参顺序不变）
+  _textSecondary: string,
   textTertiary: string,
   primary: string,
   border: string,

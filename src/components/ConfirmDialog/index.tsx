@@ -109,8 +109,6 @@ export default function ConfirmDialog() {
         bottom: 0,
         zIndex: 9999,
         backgroundColor: 'rgba(0,0,0,0.55)',
-        display: 'flex',
-        display: 'flex', alignItems: 'center',
         display: 'flex', flexDirection: 'column', justifyContent: 'center'
       }}
     >

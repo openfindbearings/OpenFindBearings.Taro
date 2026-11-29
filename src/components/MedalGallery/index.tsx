@@ -7,7 +7,7 @@
 //   RN 端无法用百分比位移，另见 index.rn.tsx（onLayout 实测宽度）。
 import { useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { View, Text } from '@tarojs/components'
+import { View } from '@tarojs/components'
 import { useTheme } from '../../hooks/useTheme'
 import { useFs } from '../../hooks/useFontScale'
 import type { AchievementItem } from '../../services/achievements'
@@ -89,7 +89,7 @@ export default function MedalGallery({ pages, avatarUrl, avatarIcon, name, subti
         {pages.length > 1 && (
           <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 4, marginBottom: 10 }}>
             {pages.map((p, i) => (
-              <View key={p.label} style={{ width: 6, height: 6, borderRadius: 3, marginLeft: 3, marginRight: 3, backgroundColor: i === index ? t.primary : t.borderColor }} />
+              <View key={p.label} style={{ width: 6, height: 6, borderRadius: 3, marginLeft: 3, marginRight: 3, backgroundColor: i === index ? t.primary : t.border }} />
             ))}
           </View>
         )}
