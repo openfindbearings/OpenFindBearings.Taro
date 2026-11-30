@@ -428,6 +428,7 @@ export interface MerchantBearingItem {
   approvalComment?: string | null
   /** v1.7.56 商家实拍图列表（最多 3 张，首个为首图），为空时展示层回退型号主图 */
   imageUrls?: string[] | null
+  merchantImageUrls?: string[] | null
   /** v1.7.56 展示封面：商家首图优先，无商家图时为型号主图 */
   coverImageUrl?: string | null
 }
