@@ -1,4 +1,4 @@
-﻿// 商户商品管理页（v1.7.3 重构）
+// 商户商品管理页（v1.7.3 重构）
 // 列表 + 行内添加/编辑表单 + 上下架。
 // 改动说明：
 //   2. 添加商品改为"搜索选平台已有型号 + 填市场描述"（1688 上架同款交互）——
@@ -432,7 +432,7 @@ export default function MerchantManagePage() {
   /** 把某张图设为首图（v1.7.56）：首图决定商城与商品卡片展示 */
   const onMakeCover = async (item: MerchantBearingItem, url: string) => {
     if (imgBusy) return
-    const current = item.imageUrls ?? []
+    const current = item.merchantImageUrls ?? item.imageUrls ?? []
     if (current[0] === url) return
     setImgBusy(true)
     try {
