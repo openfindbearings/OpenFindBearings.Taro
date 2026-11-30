@@ -4,7 +4,7 @@
 // 内容垂直居中——不再手工计算"总高 = 基准高 + 状态栏"的 border-box hack。
 import { View, Text } from '@tarojs/components'
 import Icon from '../Icon'
-import Taro from '@tarojs/taro'
+
 import { useSafeArea } from '../../utils/use-safe-area'
 import { backOrHome } from '../../utils/navBack'
 // 改动说明（weapp 适配）：小程序自定义导航下右上胶囊悬浮于页面之上，

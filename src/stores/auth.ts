@@ -14,6 +14,8 @@ export interface UserInfo {
   /** 头像绝对 URL（BFF profile 聚合返回；个人信息页保存后 fetchProfile 刷新即联动） */
   avatar?: string
   role?: string
+  /** 账号默认商户（v1.4.28 账号级偏好；fetchProfile 后同步给商户 store，缺失则回落本地缓存） */
+  defaultMerchantId?: string | null
   // 改动说明：移除 merchantId —— 后端已废弃 User.MerchantId 单值列；当前商户上下文用
   //   merchantContext / useMerchantStore.currentMerchantId（成员表多商户模型）
 }

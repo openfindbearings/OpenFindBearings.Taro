@@ -3,16 +3,14 @@
 //   只有「整页位移与弧形姿态的写法」不同，hero、页签、网格、详情弹层的结构与配色完全一致，
 //   把结构收敛在这里，两个平台入口各自只负责注入 transform 样式。
 // RN 约束：仅 flex 布局、无 fixed/vh/gradient、Text 包裹文本、颜色写死值（不用 CSS 变量）。
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties } from 'react'
 import { View, Text, Image } from '@tarojs/components'
 import Icon from '../Icon'
 import MedalImage from '../MedalImage'
 import OverlaySheet from '../OverlaySheet'
-import { arcParams, type MedalCategoryPage } from './types'
+import { type MedalCategoryPage } from './types'
 import type { AchievementItem } from '../../services/achievements'
 
-/** 深色 hero 底色（蜜雪式：hero 恒深底，不随主题翻转，保证白字对比度） */
-const HERO_BG = '#0F172A'
 /** hero 主文字色 */
 const HERO_TEXT = '#F8FAFC'
 /** hero 次级文字色 */
@@ -76,7 +74,6 @@ export function ArcTabs(props: {
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 18, marginBottom: 6, minHeight: 40 }}>
       {pages.map((p, i) => {
         const active = i === index
-        const params = arcParams(i - index)
         return (
           <View
             key={p.label}
@@ -190,7 +187,7 @@ export function MedalDetailSheet(props: {
           <Text style={{ ...fs(12), color: t.textTertiary, marginTop: 10 }}>{date ? `${date} 点亮` : '已点亮'}</Text>
         ) : (
           <View style={{ width: '100%', marginTop: 14 }}>
-            <View style={{ height: 6, borderRadius: 3, backgroundColor: t.borderColor }}>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: t.border }}>
               <View style={{ height: 6, borderRadius: 3, backgroundColor: t.primary, width: `${pct}%` }} />
             </View>
             <Text style={{ ...fs(12), color: t.textTertiary, marginTop: 6, textAlign: 'center' }}>
@@ -206,7 +203,7 @@ export function MedalDetailSheet(props: {
 }
 
 /** 详情浮层里的小标签 */
-function Tag(props: { text: string; color: string; bg: string; fs: (n: number) => CSSProperties }): ReactNode {
+function Tag(props: { text: string; color: string; bg: string; fs: (n: number) => CSSProperties }) {
   const { text, color, bg, fs } = props
   return (
     <Text style={{ ...fs(11), color, backgroundColor: bg, borderRadius: 6, paddingLeft: 8, paddingRight: 8, paddingTop: 3, paddingBottom: 3, marginLeft: 4, marginRight: 4 }}>

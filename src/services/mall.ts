@@ -143,6 +143,10 @@ export interface MallFeedItem {
   /** v2.15.0 状态统一：销售态 0=已下架/1=出售中/2=补货中 */
   saleState: number
   restockEta?: string | null
+  /** 库存/起订/商家备注（商品详情端点下发；货源流卡片不返回，恒为 null） */
+  stockDescription?: string | null
+  minOrderDescription?: string | null
+  remarks?: string | null
 }
 
 /** 商品详情里的商家摘要（对齐 BFF MallItemMerchant） */

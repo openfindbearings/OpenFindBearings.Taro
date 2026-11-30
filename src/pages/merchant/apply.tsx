@@ -333,7 +333,7 @@ export default function MerchantApplyPage() {
           type: MERCHANT_TYPES.find((x) => x.name === d.type)?.value ?? 0,
           contactPerson: selfContactPerson || d.contactPerson || '',
           // 改动说明：客服电话优先商户已有对外电话（互联网数据值供核对），无值时回退登录账号手机号
-          phone: d.phone || d.mobile || selfPhone,
+          phone: d.contact?.phone || d.contact?.mobile || selfPhone,
           address: d.address || '',
           unifiedSocialCreditCode: '',
           description: ''

@@ -164,7 +164,7 @@ export default function MerchantDemandsPage() {
               <Text style={{ ...fs(10), color: t.primary, fontWeight: '700' }}>邀请</Text>
             </View>
           )}
-          <View style={{ paddingLeft: 8, paddingRight: 8, paddingTop: 2, paddingBottom: 2, borderRadius: 8, backgroundColor: open ? t.primaryLight : t.bgMain }}>
+          <View style={{ paddingLeft: 8, paddingRight: 8, paddingTop: 2, paddingBottom: 2, borderRadius: 8, backgroundColor: open ? t.primaryLight : t.bgPage }}>
             <Text style={{ ...fs(11), color: open ? t.primary : t.textTertiary }}>{demandStatusText(item.status)}</Text>
           </View>
         </View>

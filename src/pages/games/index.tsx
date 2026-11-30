@@ -48,7 +48,6 @@ export default function GamesPage() {
               <View
                 key={g.key}
                 style={{
-                  display: 'flex', flexDirection: 'row',
                   display: 'flex', alignItems: 'center',
                   backgroundColor: t.bgCard,
                   marginLeft: 16,

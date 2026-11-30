@@ -97,8 +97,8 @@ export default function AchievementsPage() {
                     onClick={() => void onEquip(active ? null : tt)}
                     style={{
                       marginRight: 8, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16,
-                      backgroundColor: active ? t.primary : t.bgMain, borderStyle: 'solid', borderWidth: 1,
-                      borderColor: active ? t.primary : t.borderColor,
+                      backgroundColor: active ? t.primary : t.bgPage, borderStyle: 'solid', borderWidth: 1,
+                      borderColor: active ? t.primary : t.border,
                     }}
                   >
                     <Text style={{ ...fs(12), color: active ? '#FFFFFF' : t.textSecondary, fontWeight: active ? '600' : '400' }}>
