@@ -22,7 +22,7 @@ import { formatPriceText } from '../../utils/format'
 // 改动说明（v1.8.5）：互联网来源商家的公开号码原样展示，点击直接唤起拨号
 import { callPhone } from '../../utils/phone'
 import { checkFollow, toggleFollow, recordMerchantView } from '../../services/user'
-import { getMerchantDetail, getMerchantBearings, type MerchantDetail, type MerchantBearing } from '../../services/merchant'
+import { getMerchantDetail, getMerchantBearings, getMerchantReviews, type MerchantDetail, type MerchantBearing, type MerchantReviewItem } from '../../services/merchant'
 import MediaImage from '../../components/MediaImage'
 // v2.1.0 成就子系统：商家勋章园（B2B 信任信号）
 import { getMerchantAchievements, type AchievementWall } from '../../services/achievements'
@@ -59,11 +59,15 @@ export default function MerchantDetailPage() {
   const [isFollowed, setIsFollowed] = useState(false)
   // 改动说明（v1.7.14）：纠错面板可见态（结构化纠错 CorrectionSheet）
   const [correctVisible, setCorrectVisible] = useState(false)
+  // 改动说明（v1.0.0 评价系统）：商家评价列表与评分展示，作为选人依据
+  const [reviews, setReviews] = useState<MerchantReviewItem[]>([])
 
   useDidShow(() => {
     if (!id) return
     getMerchantDetail(id).then(setDetail).catch(() => {})
     getMerchantBearings(id).then(r => setBearings(r?.items || [])).catch(() => {})
+    // 改动说明（v1.0.0 评价系统）：取最近 3 条已发布评价，失败静默不影响详情
+    getMerchantReviews(id, 1, 3).then(r => setReviews(r?.items || [])).catch(() => setReviews([]))
     // 关注状态回显 + 浏览上报（仅登录时）
     if (isLoggedIn) {
       checkFollow(id).then(setIsFollowed).catch(() => setIsFollowed(false))
@@ -273,7 +277,33 @@ export default function MerchantDetailPage() {
             <Text className='md-k' style={{ ...fs(13), color: t.textTertiary }}>在售 / 粉丝</Text>
             <Text className='md-v' style={{ ...fs(13), color: t.textPrimary }}>{detail?.productCount ?? 0} / {detail?.followerCount ?? 0}</Text>
           </View>
+          {/* 改动说明（v1.0.0 评价系统）：评价摘要，不足最少样本数时只显示条数 */}
+          {(detail?.ratingCount ?? 0) > 0 && (
+            <View className='md-row'>
+              <Text className='md-k' style={{ ...fs(13), color: t.textTertiary }}>评价</Text>
+              <Text className='md-v' style={{ ...fs(13), color: t.textPrimary }}>
+                {detail?.ratingAverage ? `★ ${detail.ratingAverage.toFixed(1)} · ${detail.ratingCount} 条` : `${detail?.ratingCount ?? 0} 条`}
+              </Text>
+            </View>
+          )}
         </View>
+
+        {/* 改动说明（v1.0.0 评价系统）：最近评价摘要（最多 3 条，不足最少样本数时平均分不展示） */}
+        {reviews.length > 0 && (
+          <View className='md-card' style={{ backgroundColor: t.bgCard }}>
+            <Text className='md-card-title' style={{ ...fs(15), color: t.textPrimary }}>最新评价</Text>
+            {reviews.map((r) => (
+              <View key={r.id} className='md-row' style={{ alignItems: 'flex-start' }}>
+                <Text className='md-k' style={{ ...fs(13), color: t.textTertiary }}>{r.reviewerDisplayName}</Text>
+                <View className='md-v' style={{ flex: 1 }}>
+                  <Text style={{ ...fs(13), color: t.textPrimary }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</Text>
+                  {r.content ? <Text style={{ ...fs(13), color: t.textSecondary, marginTop: 2 }}>{r.content}</Text> : null}
+                  {r.tags?.length ? <Text style={{ ...fs(12), color: t.textTertiary, marginTop: 2 }}>{r.tags.join(' · ')}</Text> : null}
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
 
         {/* 在售轴承 */}
         <View className='md-card' style={{ backgroundColor: t.bgCard }}>

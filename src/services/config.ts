@@ -158,6 +158,12 @@ export const API = {
   MERCHANTS_SEARCH: `${API_PREFIX}/merchants/search`,
   MERCHANT_DETAIL: (id: string) => `${API_PREFIX}/merchants/${id}`,
   MERCHANT_BEARINGS: (id: string) => `${API_PREFIX}/merchants/${id}/bearings`,
+  // v1.0.0 评价系统：商家评价列表 / 提交 / 待评价 / 我的评价 / 举报
+  MERCHANT_REVIEWS: (id: string) => `${API_PREFIX}/merchants/${id}/reviews`,
+  SOURCING_DEMAND_REVIEW: (id: string) => `${API_PREFIX}/sourcing/demands/${id}/reviews`,
+  MY_PENDING_REVIEWS: `${API_PREFIX}/me/pending-reviews`,
+  MY_REVIEWS: `${API_PREFIX}/me/reviews`,
+  REVIEW_REPORT: (id: string) => `${API_PREFIX}/reviews/${id}/report`,
   /** 商户入驻（需登录） */
   MERCHANT_APPLY: `${API_PREFIX}/merchants/apply`,
   MERCHANT_APPLICATION: `${API_PREFIX}/merchants/application`,

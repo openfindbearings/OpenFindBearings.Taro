@@ -96,6 +96,10 @@ export interface BearingMerchant {
   grade?: number
   /** v1.7.42：商家牌级展示名（普通/铜牌/银牌/金牌） */
   gradeDisplay?: string | null
+  /** 评价平均分（v1.0.0 评价系统；不足最少样本数时为空） */
+  ratingAverage?: number | null
+  /** 已发布评价条数 */
+  ratingCount?: number
   /** v1.7.54 邀请候选口径：是否可被邀请（认证 + 生效 + 未软删），缺省按不可邀请保守处理 */
   invitable?: boolean
   /** v1.7.56 该商家此型号的实拍首图（平台主图已在页面顶部，此处只显示商家自己的图） */
