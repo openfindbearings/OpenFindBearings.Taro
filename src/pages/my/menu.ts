@@ -21,6 +21,8 @@ export const MY_MENU_ITEMS: MyMenuItem[] = [
   { key: 'achievements', label: '我的勋章', icon: 'award', color: '#A855F7', desc: '点亮勋章与称号' },
   { key: 'points', label: '收支明细', icon: 'list', color: '#14B8A6', desc: '轴承币收支流水' },
   { key: 'sourcing', label: '我的寻货', icon: 'compass', color: '#3B82F6', desc: '我发布的寻货需求' },
+  // v1.0.0 评价系统：我提交的评价（含待审与驳回原因）
+  { key: 'reviews', label: '我的评价', icon: 'star', color: '#F59E0B', desc: '我提交的评价与审核进度' },
   { key: 'messages', label: '消息中心', icon: 'bell', color: '#F97316', desc: '系统通知与消息' },
   { key: 'settings', label: '设置', icon: 'settings', color: '#64748B', desc: '通用设置与隐私' },
 ]
@@ -39,6 +41,7 @@ export const MY_MENU_ROUTES: Record<string, string> = {
   corrections: '/pages/my/corrections',
   tasks: '/pages/my/tasks',
   sourcing: '/pages/my/sourcing',
+  reviews: '/pages/my/reviews',
   games: '/pages/games/index',
   achievements: '/pages/my/achievements',
   points: '/pages/my/points',
