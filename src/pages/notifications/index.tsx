@@ -58,6 +58,8 @@ function typeIcon(type: string): string {
   if (type === 'nomination_accepted') return 'user-plus'
   // v1.6.0 寻货通知：匹配寻货/应答/选定等一律 sourcing 类型
   if (type === 'sourcing') return 'search'
+  // v1.0.1 评价系统：举报处理结果
+  if (type === 'review_report_handled') return 'star'
   return 'bell'
 }
 
