@@ -71,6 +71,12 @@ export interface MerchantDetail {
   isInternetSource?: boolean
   /** v1.7.60 互联网来源商家的公开联系方式（手机已由服务端脱敏、固话原样）；认证商家恒为空 */
   contact?: MerchantContact | null
+  /** 评价平均分（v1.0.0 评价系统；不足最少样本数时为空） */
+  ratingAverage?: number | null
+  /** 已发布评价条数 */
+  ratingCount?: number
+  /** 高频评价标签（最多 3 个） */
+  topTags?: string[]
 }
 
 /** 商家公开联系方式（v1.7.60，仅互联网来源商家下发） */
@@ -265,6 +271,58 @@ export function getMerchantDetail(id: string) {
 }
 
 /** 商家在售轴承 */
+/** 评价相关类型（v1.0.0） */
+export interface MerchantReviewItem {
+  id: string
+  rating: number
+  tags: string[]
+  content?: string | null
+  reviewerDisplayName: string
+  publishedAt?: string | null
+  createdAt: string
+}
+
+/**
+ * 商家已发布评价列表（匿名可读）
+ */
+export function getMerchantReviews(id: string, page = 1, pageSize = 10) {
+  return request<{ items: MerchantReviewItem[]; total: number }>(
+    `${API.MERCHANT_REVIEWS(id)}?page=${page}&pageSize=${pageSize}`,
+    { auth: false }
+  )
+}
+
+/**
+ * 提交评价（成交回执后）
+ */
+export function submitReview(demandId: string, body: { rating: number; tags?: string[]; content?: string; isAnonymous?: boolean }) {
+  return request<{ status: string; reviewId: string }>(API.SOURCING_DEMAND_REVIEW(demandId), { method: 'POST', data: body })
+}
+
+/**
+ * 我的待评价
+ */
+export function getMyPendingReviews() {
+  return request<Array<{ demandId: string; partNumber: string; brand?: string | null; merchantId: string; merchantName?: string | null; feedbackAt?: string | null; daysLeft: number }>>(
+    API.MY_PENDING_REVIEWS
+  )
+}
+
+/**
+ * 我提交的评价（含待审与驳回）
+ */
+export function getMyReviews(page = 1, pageSize = 10) {
+  return request<{ items: Array<MerchantReviewItem & { status: number; rejectReason?: string | null; merchantName?: string | null }>; total: number }>(
+    `${API.MY_REVIEWS}?page=${page}&pageSize=${pageSize}`
+  )
+}
+
+/**
+ * 举报评价
+ */
+export function reportReview(id: string, reasonType: number, reason?: string) {
+  return request<{ message: string }>(API.REVIEW_REPORT(id), { method: 'POST', data: { reasonType, reason } })
+}
 export function getMerchantBearings(id: string) {
   return request<Paged<MerchantBearing>>(`${API.MERCHANT_BEARINGS(id)}?page=1&pageSize=${DEFAULT_PAGE_SIZE}`, { auth: false })
 }

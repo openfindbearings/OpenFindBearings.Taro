@@ -29,6 +29,9 @@ import {
   DEMAND_STATUS, RESPONSE_STATUS, DEAL_OUTCOME, DEAL_NEGATIVE_OUTCOMES,
   type SourcingDetail,
 } from '../../services/sourcing'
+// 改动说明（v1.0.0 评价系统）：成交后评价面板
+import ReviewSheet from '../../components/ReviewSheet'
+import { submitReview } from '../../services/merchant'
 
 // 编译期配置：禁用外层 ScrollView，滚动由页内统一提供
 definePageConfig({ disableScroll: true })
@@ -55,6 +58,8 @@ export default function SourcingDetailPage() {
   // 改动说明（v1.7.42 回执补原因）：选中的负回执原因（点选后展开说明框，提交前可改）
   const [fbDraft, setFbDraft] = useState<number | null>(null)
   const [fbReason, setFbReason] = useState('')
+  // 改动说明（v1.0.0 评价系统）：成交回执成功后弹出评价面板
+  const [reviewVisible, setReviewVisible] = useState(false)
   // 改动说明（v1.5.0 应答独立页）：应答表单整体迁往 pages/discover/respond.tsx，
   // 本页回归纯阅读/比价 + 应答/修改/撤销入口，不再持有应答编辑状态
 
@@ -142,6 +147,8 @@ export default function SourcingDetailPage() {
       setFbDraft(null)
       setFbReason('')
       await load()
+      // 改动说明（v1.0.0 评价系统）：成交后立即引导评价——这是用户唯一有表达欲的时刻
+      if (outcome === DEAL_OUTCOME.confirmed) setReviewVisible(true)
     } else {
       Taro.showToast({ title: r.message || '提交失败', icon: 'none' })
     }
@@ -545,6 +552,21 @@ export default function SourcingDetailPage() {
 
         <View style={{ height: 30 }} />
       </View>
+
+      {/* 改动说明（v1.0.0 评价系统）：成交后评价面板，提交成功即关闭并提示审核状态 */}
+      <ReviewSheet
+        visible={reviewVisible}
+        onClose={() => setReviewVisible(false)}
+        onSubmit={async (rating, tags, content, isAnonymous) => {
+          const r = await submitReview(detail!.id, { rating, tags, content, isAnonymous })
+          setReviewVisible(false)
+          if (r?.status === 'pending') {
+            Taro.showToast({ title: '已提交，审核通过后展示', icon: 'none' })
+          } else {
+            Taro.showToast({ title: '评价成功', icon: 'success' })
+          }
+        }}
+      />
     </PageLayout>
   )
 }
