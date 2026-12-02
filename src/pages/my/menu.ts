@@ -23,6 +23,8 @@ export const MY_MENU_ITEMS: MyMenuItem[] = [
   { key: 'sourcing', label: '我的寻货', icon: 'compass', color: '#3B82F6', desc: '我发布的寻货需求' },
   // v1.0.0 评价系统：我提交的评价（含待审与驳回原因）
   { key: 'reviews', label: '我的评价', icon: 'star', color: '#F59E0B', desc: '我提交的评价与审核进度' },
+  // v1.0.1 评价系统：待评价（已谈成未评价的成交，评价功能的主入口）
+  { key: 'pending_reviews', label: '待评价', icon: 'edit', color: '#8B5CF6', desc: '成交后待评价的商家' },
   { key: 'messages', label: '消息中心', icon: 'bell', color: '#F97316', desc: '系统通知与消息' },
   { key: 'settings', label: '设置', icon: 'settings', color: '#64748B', desc: '通用设置与隐私' },
 ]
@@ -42,6 +44,7 @@ export const MY_MENU_ROUTES: Record<string, string> = {
   tasks: '/pages/my/tasks',
   sourcing: '/pages/my/sourcing',
   reviews: '/pages/my/reviews',
+  pending_reviews: '/pages/my/pending-reviews',
   games: '/pages/games/index',
   achievements: '/pages/my/achievements',
   points: '/pages/my/points',

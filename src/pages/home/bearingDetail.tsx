@@ -248,10 +248,10 @@ export default function BearingDetailPage() {
               {m.isPinned ? (
                 <Text style={{ ...fs(10), color: '#FFFFFF', backgroundColor: '#F59E0B', borderRadius: 4, paddingLeft: 5, paddingRight: 5, marginLeft: 6, flexShrink: 0 }}>置顶</Text>
               ) : null}
-              {/* 改动说明（v1.0.0 评价系统）：在售行显示星级，是买家选人的关键依据 */}
+              {/* 改动说明（v1.0.0 评价系统）：在售行显示星级，是买家选人的关键依据；v1.0.1 补星形数量 */}
               {(m.ratingCount ?? 0) > 0 && m.ratingAverage ? (
                 <Text style={{ ...fs(11), color: '#F59E0B', marginLeft: 6, flexShrink: 0 }} numberOfLines={1}>
-                  ★ {m.ratingAverage.toFixed(1)}
+                  {`${'★'.repeat(Math.round(m.ratingAverage))}${'☆'.repeat(5 - Math.round(m.ratingAverage))} ${m.ratingAverage.toFixed(1)}`}
                 </Text>
               ) : null}
               {m.saleState === 2 ? (

@@ -77,6 +77,8 @@ export interface MerchantDetail {
   ratingCount?: number
   /** 高频评价标签（最多 3 个） */
   topTags?: string[]
+  /** v1.0.1：当前用户在该商家待评价的成交数（未登录 0） */
+  pendingReviewCount?: number
 }
 
 /** 商家公开联系方式（v1.7.60，仅互联网来源商家下发） */
@@ -299,13 +301,22 @@ export function submitReview(demandId: string, body: { rating: number; tags?: st
   return request<{ status: string; reviewId: string }>(API.SOURCING_DEMAND_REVIEW(demandId), { method: 'POST', data: body })
 }
 
+/** 待评价项（v1.0.1 提取为命名类型，待评价页复用） */
+export interface PendingReviewItem {
+  demandId: string
+  partNumber: string
+  brand?: string | null
+  merchantId: string
+  merchantName?: string | null
+  feedbackAt?: string | null
+  daysLeft: number
+}
+
 /**
  * 我的待评价
  */
 export function getMyPendingReviews() {
-  return request<Array<{ demandId: string; partNumber: string; brand?: string | null; merchantId: string; merchantName?: string | null; feedbackAt?: string | null; daysLeft: number }>>(
-    API.MY_PENDING_REVIEWS
-  )
+  return request<PendingReviewItem[]>(API.MY_PENDING_REVIEWS)
 }
 
 /**

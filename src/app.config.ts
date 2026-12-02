@@ -58,6 +58,9 @@ export default defineAppConfig({
     'pages/my/profile-edit',
     // v1.0.0 评价系统：我的评价（含待审与驳回）
     'pages/my/reviews',
+    // v1.0.1 评价系统：待评价列表 + 商家全部评价
+    'pages/my/pending-reviews',
+    'pages/merchant/reviews',
     // 改动说明（短信登录上线）：设置/修改登录密码（验证码登录注册的账号首次设密）
     'pages/my/change-password',
     'pages/my/new-password',

@@ -22,7 +22,11 @@ import { formatPriceText } from '../../utils/format'
 // 改动说明（v1.8.5）：互联网来源商家的公开号码原样展示，点击直接唤起拨号
 import { callPhone } from '../../utils/phone'
 import { checkFollow, toggleFollow, recordMerchantView } from '../../services/user'
-import { getMerchantDetail, getMerchantBearings, getMerchantReviews, type MerchantDetail, type MerchantBearing, type MerchantReviewItem } from '../../services/merchant'
+import { getMerchantDetail, getMerchantBearings, getMerchantReviews, reportReview, type MerchantDetail, type MerchantBearing, type MerchantReviewItem } from '../../services/merchant'
+// 改动说明（v1.0.1 评价系统）：全部评价页入口与举报面板
+import ReportSheet from '../../components/ReportSheet'
+import { isReviewEnabled } from '../../services/config-api'
+import { showTip } from '../../utils/toast'
 import MediaImage from '../../components/MediaImage'
 // v2.1.0 成就子系统：商家勋章园（B2B 信任信号）
 import { getMerchantAchievements, type AchievementWall } from '../../services/achievements'
@@ -61,6 +65,8 @@ export default function MerchantDetailPage() {
   const [correctVisible, setCorrectVisible] = useState(false)
   // 改动说明（v1.0.0 评价系统）：商家评价列表与评分展示，作为选人依据
   const [reviews, setReviews] = useState<MerchantReviewItem[]>([])
+  // 改动说明（v1.0.1）：被举报的评价（打开举报面板）
+  const [reporting, setReporting] = useState<MerchantReviewItem | null>(null)
 
   useDidShow(() => {
     if (!id) return
@@ -277,8 +283,8 @@ export default function MerchantDetailPage() {
             <Text className='md-k' style={{ ...fs(13), color: t.textTertiary }}>在售 / 粉丝</Text>
             <Text className='md-v' style={{ ...fs(13), color: t.textPrimary }}>{detail?.productCount ?? 0} / {detail?.followerCount ?? 0}</Text>
           </View>
-          {/* 改动说明（v1.0.0 评价系统）：评价摘要，不足最少样本数时只显示条数 */}
-          {(detail?.ratingCount ?? 0) > 0 && (
+          {/* 改动说明（v1.0.0 评价系统）：评价摘要，不足最少样本数时只显示条数；v1.0.1 总开关关闭时整体隐藏 */}
+          {(detail?.ratingCount ?? 0) > 0 && isReviewEnabled() && (
             <View className='md-row'>
               <Text className='md-k' style={{ ...fs(13), color: t.textTertiary }}>评价</Text>
               <Text className='md-v' style={{ ...fs(13), color: t.textPrimary }}>
@@ -288,10 +294,30 @@ export default function MerchantDetailPage() {
           )}
         </View>
 
+        {/* 改动说明（v1.0.1 评价系统）：登录用户在本店有待评价的成交时，给出一条直达入口 */}
+        {(detail?.pendingReviewCount ?? 0) > 0 && isReviewEnabled() ? (
+          <View
+            className='md-card'
+            style={{ backgroundColor: t.bgCard, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+            onClick={() => Taro.navigateTo({ url: `/pages/my/pending-reviews?merchantId=${id}` })}
+          >
+            <Text style={{ ...fs(13), color: t.textPrimary }}>你有 {detail?.pendingReviewCount} 笔成交待评价</Text>
+            <Text style={{ ...fs(13), color: t.primary }}>去评价</Text>
+          </View>
+        ) : null}
+
         {/* 改动说明（v1.0.0 评价系统）：最近评价摘要（最多 3 条，不足最少样本数时平均分不展示） */}
-        {reviews.length > 0 && (
+        {reviews.length > 0 && isReviewEnabled() && (
           <View className='md-card' style={{ backgroundColor: t.bgCard }}>
-            <Text className='md-card-title' style={{ ...fs(15), color: t.textPrimary }}>最新评价</Text>
+            <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text className='md-card-title' style={{ ...fs(15), color: t.textPrimary }}>最新评价</Text>
+              <Text
+                style={{ ...fs(12), color: t.primary }}
+                onClick={() => Taro.navigateTo({ url: `/pages/merchant/reviews?id=${id}&name=${encodeURIComponent(detail?.name || '')}` })}
+              >
+                查看全部
+              </Text>
+            </View>
             {reviews.map((r) => (
               <View key={r.id} className='md-row' style={{ alignItems: 'flex-start' }}>
                 <Text className='md-k' style={{ ...fs(13), color: t.textTertiary }}>{r.reviewerDisplayName}</Text>
@@ -299,6 +325,9 @@ export default function MerchantDetailPage() {
                   <Text style={{ ...fs(13), color: t.textPrimary }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</Text>
                   {r.content ? <Text style={{ ...fs(13), color: t.textSecondary, marginTop: 2 }}>{r.content}</Text> : null}
                   {r.tags?.length ? <Text style={{ ...fs(12), color: t.textTertiary, marginTop: 2 }}>{r.tags.join(' · ')}</Text> : null}
+                  {isLoggedIn ? (
+                    <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 4 }} onClick={() => setReporting(r)}>举报</Text>
+                  ) : null}
                 </View>
               </View>
             ))}
@@ -354,6 +383,16 @@ export default function MerchantDetailPage() {
         </View>
       </View>
       <CorrectionSheet visible={correctVisible} targetType='Merchant' targetId={id} onClose={() => setCorrectVisible(false)} />
+      <ReportSheet
+        visible={!!reporting}
+        onClose={() => setReporting(null)}
+        onSubmit={async (reasonType, reason) => {
+          if (!reporting) return
+          await reportReview(reporting.id, reasonType, reason)
+          setReporting(null)
+          showTip('举报已提交，我们会尽快核查')
+        }}
+      />
     </PageLayout>
   )
 }

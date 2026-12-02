@@ -15,6 +15,10 @@ export interface SiteConfig {
   mediaBaseUrl?: string
   /** v2.10.0 商家金：商品置顶个人代付汇率（1 商家金=N 积分，缺省 2） */
   merchantGoldPayRate?: number
+  /** v1.0.1 评价系统：总开关（关闭时前端隐藏评价入口与评分展示） */
+  reviewEnabled?: boolean
+  /** v1.0.1 评价系统：是否允许匿名评价（关闭时隐藏匿名开关） */
+  reviewAllowAnonymous?: boolean
 }
 
 /** 获取站点配置（公开接口） */
@@ -28,6 +32,16 @@ let siteConfigCache: SiteConfig | null = null
 /** 读取缓存的站点配置（启动拉取失败时返回 null，调用方自行兜底） */
 export function getCachedSiteConfig(): SiteConfig | null {
   return siteConfigCache
+}
+
+/** 评价系统是否启用（配置未拉到按启用处理，服务端查询/提交仍有兜底） */
+export function isReviewEnabled(): boolean {
+  return siteConfigCache?.reviewEnabled !== false
+}
+
+/** 是否允许匿名评价（未拉到配置按允许处理，服务端会强制实名兜底） */
+export function isReviewAnonymousAllowed(): boolean {
+  return siteConfigCache?.reviewAllowAnonymous !== false
 }
 
 /**

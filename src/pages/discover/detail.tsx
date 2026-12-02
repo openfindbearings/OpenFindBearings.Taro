@@ -31,7 +31,8 @@ import {
 } from '../../services/sourcing'
 // 改动说明（v1.0.0 评价系统）：成交后评价面板
 import ReviewSheet from '../../components/ReviewSheet'
-import { submitReview } from '../../services/merchant'
+import { submitReview, getMyPendingReviews } from '../../services/merchant'
+import { isReviewEnabled, isReviewAnonymousAllowed } from '../../services/config-api'
 
 // 编译期配置：禁用外层 ScrollView，滚动由页内统一提供
 definePageConfig({ disableScroll: true })
@@ -60,6 +61,8 @@ export default function SourcingDetailPage() {
   const [fbReason, setFbReason] = useState('')
   // 改动说明（v1.0.0 评价系统）：成交回执成功后弹出评价面板
   const [reviewVisible, setReviewVisible] = useState(false)
+  // 改动说明（v1.0.1）：谈成但尚未评价时给常驻入口——此前只有回执成功瞬间弹一次，关掉再无入口
+  const [canReview, setCanReview] = useState(false)
   // 改动说明（v1.5.0 应答独立页）：应答表单整体迁往 pages/discover/respond.tsx，
   // 本页回归纯阅读/比价 + 应答/修改/撤销入口，不再持有应答编辑状态
 
@@ -76,6 +79,14 @@ export default function SourcingDetailPage() {
   }
   useDidShow(() => {
     void load()
+    // 改动说明（v1.0.1）：判断本单是否仍在待评价列表，决定回执卡里是否显示「评价商家」
+    if (isLoggedIn && isReviewEnabled()) {
+      getMyPendingReviews()
+        .then((list) => setCanReview((list || []).some((x) => x.demandId === id)))
+        .catch(() => setCanReview(false))
+    } else {
+      setCanReview(false)
+    }
   })
 
   if (!detail) {
@@ -148,7 +159,10 @@ export default function SourcingDetailPage() {
       setFbReason('')
       await load()
       // 改动说明（v1.0.0 评价系统）：成交后立即引导评价——这是用户唯一有表达欲的时刻
-      if (outcome === DEAL_OUTCOME.confirmed) setReviewVisible(true)
+      if (outcome === DEAL_OUTCOME.confirmed) {
+        setReviewVisible(true)
+        setCanReview(true)
+      }
     } else {
       Taro.showToast({ title: r.message || '提交失败', icon: 'none' })
     }
@@ -351,6 +365,15 @@ export default function SourcingDetailPage() {
                 </View>
               ))}
             </View>
+            {/* 改动说明（v1.0.1）：谈成且未评价时提供常驻评价入口（配合独立待评价页） */}
+            {canReview && isReviewEnabled() ? (
+              <View
+                style={{ alignSelf: 'flex-start', marginTop: 4, paddingLeft: 16, paddingRight: 16, paddingTop: 8, paddingBottom: 8, borderRadius: 18, backgroundColor: '#F59E0B' }}
+                onClick={() => setReviewVisible(true)}
+              >
+                <Text style={{ ...fs(13), color: '#FFFFFF', fontWeight: '600' }}>评价商家</Text>
+              </View>
+            ) : null}
             {/* 负回执说明（可选；选"其他情况"时必填）——提交按钮只在展开原因框时出现 */}
             {fbDraft != null ? (
               <View style={{ marginTop: 2 }}>
@@ -556,10 +579,12 @@ export default function SourcingDetailPage() {
       {/* 改动说明（v1.0.0 评价系统）：成交后评价面板，提交成功即关闭并提示审核状态 */}
       <ReviewSheet
         visible={reviewVisible}
+        allowAnonymous={isReviewAnonymousAllowed()}
         onClose={() => setReviewVisible(false)}
         onSubmit={async (rating, tags, content, isAnonymous) => {
           const r = await submitReview(detail!.id, { rating, tags, content, isAnonymous })
           setReviewVisible(false)
+          setCanReview(false)
           if (r?.status === 'pending') {
             Taro.showToast({ title: '已提交，审核通过后展示', icon: 'none' })
           } else {
