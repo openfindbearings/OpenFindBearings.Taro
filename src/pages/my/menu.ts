@@ -29,8 +29,11 @@ export const MY_MENU_ITEMS: MyMenuItem[] = [
   { key: 'settings', label: '设置', icon: 'settings', color: '#64748B', desc: '通用设置与隐私' },
 ]
 
-/** 我的页四宫格显示顺序（末位"全部功能"由 MY_GRID_ALL_FEATURES 补上） */
+/** 我的页四宫格显示顺序（末位"全部功能"由 MY_GRID_ALL_FEATURES 补上）；用户未自定义时的默认组合 */
 export const MY_GRID_KEYS = ['favorites', 'followed', 'history', 'corrections', 'sourcing', 'tasks', 'games']
+
+/** 快捷卡片上限（v1.9.0：第 8 格固定为「全部功能」，其余 7 格可由用户自定义） */
+export const MY_GRID_MAX = 7
 
 /** 四宫格末位"全部功能"兜底项（非真实页面，点击进全部功能页） */
 export const MY_GRID_ALL_FEATURES: MyMenuItem = { key: 'all_features', label: '全部功能', icon: 'layout_grid', color: '#6366F1' }
@@ -52,10 +55,17 @@ export const MY_MENU_ROUTES: Record<string, string> = {
   settings: '/pages/my/settings',
 }
 
-/** 取四宫格项（按 MY_GRID_KEYS 顺序，附"全部功能"兜底） */
-export function getGridMenuItems(): MyMenuItem[] {
-  const items = MY_GRID_KEYS
+/**
+ * 取四宫格项（v1.9.0 支持自定义）：附"全部功能"兜底。
+ * - keys 为 null/undefined：从未设置，用默认组合 MY_GRID_KEYS
+ * - keys 为空数组：用户主动清空，只留「全部功能」
+ * - 未知功能键（版本增删导致）直接过滤，上限 MY_GRID_MAX
+ */
+export function getGridMenuItems(keys?: string[] | null): MyMenuItem[] {
+  const source = keys ?? MY_GRID_KEYS
+  const items = source
     .map((k) => MY_MENU_ITEMS.find((i) => i.key === k))
     .filter((i): i is MyMenuItem => !!i)
+    .slice(0, MY_GRID_MAX)
   return [...items, MY_GRID_ALL_FEATURES]
 }

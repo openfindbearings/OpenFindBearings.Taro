@@ -8,7 +8,7 @@ import MedalSummary from '../../components/MedalSummary'
 import { View, Text, Image } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 // 改动说明（v1.7.11 沉浸式渐变头部）：useState 管滚动浮现度；useSafeArea 供渐变内容避让状态栏
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useSafeArea } from '../../utils/use-safe-area'
 // 改动说明：原直接 import react-native-linear-gradient 会让 H5 webpack 打包 RN 原生模块而报
 // ModuleParseError；改用平台分文件的 Gradient 组件（RN 走原生、H5/小程序走 CSS 渐变），JSX 用法不变。
@@ -31,8 +31,7 @@ import './index.scss'
 // 改动说明（v2.13.2 菜单收敛）：四宫格与路由改由共享 ./menu 提供，消除与"全部功能"页的分叉
 import { getGridMenuItems, MY_MENU_ROUTES } from './menu'
 
-// 功能菜单配置（横向四宫格，唯一数据源见 ./menu）
-const menuItems = getGridMenuItems()
+// 功能菜单配置（横向四宫格，唯一数据源见 ./menu）；v1.9.0 改为按用户自定义组合动态派生
 
 // 编译期配置：禁用外层 ScrollView，滚动由 PageLayout 内部统一提供
 definePageConfig({ disableScroll: true })
@@ -47,6 +46,8 @@ export default function MyPage() {
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
   const authUser = useAuthStore((s) => s.user)
   const avatar = usableImage(authUser?.avatar)
+  // 改动说明（v1.9.0）：快捷卡片按服务端下发的自定义组合派生；null 用默认 7 个，空数组只剩「全部功能」
+  const menuItems = useMemo(() => getGridMenuItems(authUser?.myGridKeys), [authUser?.myGridKeys])
   // 主题色板（会员卡渐变/用户区底/图标底/文字随模式）+ 全局字号
   const t = useTheme()
   const fs = useFs()
