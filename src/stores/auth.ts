@@ -16,6 +16,11 @@ export interface UserInfo {
   role?: string
   /** 账号默认商户（v1.4.28 账号级偏好；fetchProfile 后同步给商户 store，缺失则回落本地缓存） */
   defaultMerchantId?: string | null
+  /**
+   * 我的页快捷卡片（v1.9.0）：null/undefined 表示从未设置（前端用默认 7 个），
+   * 空数组表示用户主动清空（我的页只显示「全部功能」）
+   */
+  myGridKeys?: string[] | null
   // 改动说明：移除 merchantId —— 后端已废弃 User.MerchantId 单值列；当前商户上下文用
   //   merchantContext / useMerchantStore.currentMerchantId（成员表多商户模型）
 }

@@ -98,6 +98,14 @@ export async function setDefaultMerchant(merchantId: string) {
   return request<OpResult>(API.DEFAULT_MERCHANT, { method: 'PUT', data: { merchantId } })
 }
 
+/**
+ * 保存我的页快捷卡片（v1.9.0）：最多 7 个功能键，空数组表示清空（只留「全部功能」）。
+ * 返回服务端规范化后的列表（去重、去空白、保序）。
+ */
+export async function updateMyGridKeys(keys: string[]) {
+  return request<{ success: boolean; myGridKeys: string[] }>(API.MY_GRID_KEYS, { method: 'PUT', data: { keys } })
+}
+
 /** 更新个人信息（BFF 双写 Identity + 业务库） */
 export async function updateProfile(body: ProfileUpdateBody) {
   return request<OpResult>(API.PROFILE_UPDATE, { method: 'PUT', data: body })

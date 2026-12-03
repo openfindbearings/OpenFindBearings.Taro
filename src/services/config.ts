@@ -311,6 +311,8 @@ NOTIFICATION_PREFERENCES: `${API_PREFIX}/notifications/preferences`,
   // 改动说明（2026-11-29 修复）：setDefaultMerchant 引用 DEFAULT_MERCHANT，但常量表从未定义，
   // 导致 request(undefined) 打空地址；BFF 实际路由是 PUT /mobile/me/default-merchant
   DEFAULT_MERCHANT: `${API_PREFIX}/default-merchant`,
+  /** 我的页快捷卡片（v1.9.0）：PUT 保存自定义组合，结果经 /profile 的 myGridKeys 下发 */
+  MY_GRID_KEYS: `${API_PREFIX}/my-grid-keys`,
   FAVORITES: `${API_PREFIX}/favorites`,
   FOLLOWED: `${API_PREFIX}/followed`,
   // 改动说明：原 HISTORY=/mobile/history 指向不存在的 BFF 端点（恒 404），
