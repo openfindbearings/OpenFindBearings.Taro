@@ -205,7 +205,7 @@ export default function MallPage() {
   }
 
   return (
-    <PageLayout nav={<NavBar title='商城' showBack />} tabbar={<CustomTabBar />} onEndReached={loadMore}>
+    <PageLayout nav={<NavBar title='商城' />} tabbar={<CustomTabBar />} onEndReached={loadMore}>
       <View>
         {/* 顶部：权益兑换入口（主体已迁至"我的-积分"线，此处留小入口） */}
         <View
