@@ -369,7 +369,9 @@ export default function MerchantPage() {
   } as const
 
   // 改动说明（v1.4.35）：页面标题固定为「商家列表」，不再随入驻状态变化（动态标题与 TabBar 文案混淆，且返回后标题跳变）
-  const merchantTitle = '商家列表'
+  // 改动说明（2026-12-03）：改为按栈深分流标题——tab 根页用「入驻」与底栏文案一致；
+  //   二级页（商家中心「切换商户」/通知进入）仍用「商家列表」。标题只随栈深变化、不随登录/入驻状态变化，不会出现跳变
+  const merchantTitle = stackDepth <= 1 ? '入驻' : '商家列表'
 
 
   return (
