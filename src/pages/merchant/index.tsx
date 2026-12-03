@@ -20,6 +20,8 @@ import { useMerchantStore } from '../../stores/merchant'
 import { useNotificationStore } from '../../stores/notification'
 import PageLayout from '../../platforms/PageLayout'
 import NavBar from '../../components/NavBar'
+import CustomTabBar from '../../components/CustomTabBar'
+import { currentStackDepth } from '../../utils/navBack'
 import SwipeCell, { type SwipeCellAction } from '../../components/SwipeCell'
 import { withdrawApplication, deleteApplication, requestVerifyMerchant, getPendingStaffInvitations, acceptStaffInvitation, declineStaffInvitation, merchantRoleLabel, type MerchantApplication, type PendingStaffInvitation } from '../../services/merchant'
 import { showConfirmDialog } from '../../components/ConfirmDialog'
@@ -309,7 +311,13 @@ export default function MerchantPage() {
   const [invitations, setInvitations] = useState<PendingStaffInvitation[]>([])
   const [inviteBusy, setInviteBusy] = useState(false)
 
+  // 改动说明（入驻页 tab 化）：栈深决定底部 TabBar 与返回箭头——栈底是 tab 根页（挂底栏、无箭头），
+  // 栈内是从商家中心/通知进入的二级页（显示返回箭头、不挂底栏）
+  const [stackDepth, setStackDepth] = useState(() => currentStackDepth())
+
   useDidShow(() => {
+    // 改动说明：从二级页返回或重新切到本 tab 时重算栈深，切换底部栏与返回箭头
+    setStackDepth(currentStackDepth())
     if (isLoggedIn) {
       fetchApplications().catch(() => { /* 拉取失败保持当前状态 */ })
       // 改动说明（v1.4.50）：同步刷新 profile，用服务端 defaultMerchantId 校正「默认」标记与按钮；
@@ -365,7 +373,10 @@ export default function MerchantPage() {
 
 
   return (
-    <PageLayout nav={<NavBar title={merchantTitle} showBack />}>
+    <PageLayout
+      nav={<NavBar title={merchantTitle} showBack={stackDepth > 1} />}
+      tabbar={stackDepth <= 1 ? <CustomTabBar /> : undefined}
+    >
       <View className='mch-body'>
 
         {/* 待确认商户邀请横幅（v1.7.4 邀请确认制） */}
