@@ -143,7 +143,7 @@ export default function DiscoverPage() {
 
   return (
     <PageLayout
-      nav={<NavBar title='发现' />}
+      nav={<NavBar title='发现' showBack />}
       // 改动说明（v1.7.19）：搜索行+过滤chips+发布按钮整体进吸顶区（weapp 胶囊不再与
       // 导航右侧内容冲突；发布从导航栏挪到 chips 行右端，参照主流 feed 页）
       subHeader={
