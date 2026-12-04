@@ -299,7 +299,7 @@ export default function MerchantDetailPage() {
           <View
             className='md-card'
             style={{ backgroundColor: t.bgCard, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-            onClick={() => Taro.navigateTo({ url: `/pages/my/pending-reviews?merchantId=${id}` })}
+            onClick={() => Taro.navigateTo({ url: `/pages/my/reviews?tab=pending&merchantId=${id}` })}
           >
             <Text style={{ ...fs(13), color: t.textPrimary }}>你有 {detail?.pendingReviewCount} 笔成交待评价</Text>
             <Text style={{ ...fs(13), color: t.primary }}>去评价</Text>

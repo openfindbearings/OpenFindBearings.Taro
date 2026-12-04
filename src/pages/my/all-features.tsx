@@ -12,7 +12,7 @@ import PageLayout from '../../platforms/PageLayout'
 import NavBar from '../../components/NavBar'
 import './all-features.scss'
 // 改动说明（v2.13.2 菜单收敛）：列表与路由改由共享 ./menu 提供，消除与我的页四宫格的分叉
-import { MY_MENU_ITEMS, MY_MENU_ROUTES, MY_GRID_KEYS, MY_GRID_MAX } from './menu'
+import { MY_MENU_ITEMS, MY_MENU_ROUTES, MY_GRID_KEYS, MY_GRID_MAX, normalizeGridKeys } from './menu'
 // 改动说明（v1.9.0）：快捷卡片保存走服务端偏好，保存后 fetchProfile 让「我的」页即时刷新
 import { updateMyGridKeys } from '../../services/user'
 import { useAuthStore } from '../../stores/auth'
@@ -50,7 +50,7 @@ export default function AllFeaturesPage() {
       showTip('登录后可自定义快捷卡片')
       return
     }
-    setSelected(authUser?.myGridKeys ?? [...MY_GRID_KEYS])
+    setSelected(normalizeGridKeys(authUser?.myGridKeys ?? [...MY_GRID_KEYS]))
     setEditing(true)
   }
 

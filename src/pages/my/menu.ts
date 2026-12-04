@@ -21,10 +21,8 @@ export const MY_MENU_ITEMS: MyMenuItem[] = [
   { key: 'achievements', label: '我的勋章', icon: 'award', color: '#A855F7', desc: '点亮勋章与称号' },
   { key: 'points', label: '收支明细', icon: 'list', color: '#14B8A6', desc: '轴承币收支流水' },
   { key: 'sourcing', label: '我的寻货', icon: 'compass', color: '#3B82F6', desc: '我发布的寻货需求' },
-  // v1.0.0 评价系统：我提交的评价（含待审与驳回原因）
-  { key: 'reviews', label: '我的评价', icon: 'star', color: '#F59E0B', desc: '我提交的评价与审核进度' },
-  // v1.0.1 评价系统：待评价（已谈成未评价的成交，评价功能的主入口）
-  { key: 'pending_reviews', label: '待评价', icon: 'edit', color: '#8B5CF6', desc: '成交后待评价的商家' },
+  // v1.0.5 评价中心：待评价与已评价合并为一个入口（页内两个页签）
+  { key: 'reviews', label: '我的评价', icon: 'star', color: '#F59E0B', desc: '待评价与已提交的评价' },
   { key: 'messages', label: '消息中心', icon: 'bell', color: '#F97316', desc: '系统通知与消息' },
   { key: 'settings', label: '设置', icon: 'settings', color: '#64748B', desc: '通用设置与隐私' },
 ]
@@ -47,7 +45,6 @@ export const MY_MENU_ROUTES: Record<string, string> = {
   tasks: '/pages/my/tasks',
   sourcing: '/pages/my/sourcing',
   reviews: '/pages/my/reviews',
-  pending_reviews: '/pages/my/pending-reviews',
   games: '/pages/games/index',
   achievements: '/pages/my/achievements',
   points: '/pages/my/points',
@@ -55,15 +52,37 @@ export const MY_MENU_ROUTES: Record<string, string> = {
   settings: '/pages/my/settings',
 }
 
+/** 旧版快捷卡片键兼容：待评价已并入「我的评价」，映射到 reviews，避免老用户已保存的卡片少一格 */
+const GRID_KEY_ALIASES: Record<string, string> = {
+  pending_reviews: 'reviews'
+}
+
+/** 归一化单个快捷卡片键（旧键 → 新键） */
+export function normalizeGridKey(key: string): string {
+  return GRID_KEY_ALIASES[key] ?? key
+}
+
+/** 归一化并去重（保持原顺序）：我的页渲染与全部功能编辑态初始化共用，保证勾选数与计数一致 */
+export function normalizeGridKeys(keys: string[]): string[] {
+  const seen = new Set<string>()
+  return keys
+    .map(normalizeGridKey)
+    .filter((k) => {
+      if (seen.has(k)) return false
+      seen.add(k)
+      return true
+    })
+}
+
 /**
  * 取四宫格项（v1.9.0 支持自定义）：附"全部功能"兜底。
  * - keys 为 null/undefined：从未设置，用默认组合 MY_GRID_KEYS
  * - keys 为空数组：用户主动清空，只留「全部功能」
- * - 未知功能键（版本增删导致）直接过滤，上限 MY_GRID_MAX
+ * - 旧键先归一化并去重，未知功能键（版本增删导致）直接过滤，上限 MY_GRID_MAX
  */
 export function getGridMenuItems(keys?: string[] | null): MyMenuItem[] {
-  const source = keys ?? MY_GRID_KEYS
-  const items = source
+  const normalized = normalizeGridKeys(keys ?? MY_GRID_KEYS)
+  const items = normalized
     .map((k) => MY_MENU_ITEMS.find((i) => i.key === k))
     .filter((i): i is MyMenuItem => !!i)
     .slice(0, MY_GRID_MAX)
