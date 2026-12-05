@@ -65,7 +65,9 @@ export interface MyGift {
   name: string
   description: string
   imageKey?: string | null
-  pointPrice: number
+  /** v3.0.0 商品域：新接口下发 pointsPrice，保留 pointPrice 兼容灰度期 */
+  pointsPrice?: number
+  pointPrice?: number
   stock: number
   soldCount: number
   auditState: number

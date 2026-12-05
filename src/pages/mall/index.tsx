@@ -7,7 +7,7 @@
 // 权益兑换主体迁至"我的-积分"线（pages/my/redeem），本页顶部留小入口。
 // 本页只做货源导购展示，不含成交流程；后续增量经扩展点 ProProductAction 后插。
 // RN 约束：仅 flex 布局、无 fixed/vh、Text 包裹、lineHeight/fontSize 数值。
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View, Text, Input, ScrollView } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import Icon from '../../components/Icon'
@@ -20,7 +20,7 @@ import { useAuthStore } from '../../stores/auth'
 import { useTheme } from '../../hooks/useTheme'
 import { useFs } from '../../hooks/useFontScale'
 import { setObject } from '../../utils/storage'
-import { getMallFeed, type MallFeedItem, type MallFeedParams } from '../../services/mall'
+import { getMallFeed, getMallOffers, type MallFeedItem, type MallFeedParams, type MallOfferItem } from '../../services/mall'
 import { getHome, type HomeRef } from '../../services/home'
 import { openMerchant } from '../../utils/merchantNav'
 
@@ -72,6 +72,20 @@ export default function MallPage() {
   const [loadingMore, setLoadingMore] = useState(false)
   /** 加载失败态（v1.7.54）：与"暂无货源"区分，空态文案与重试入口据此分支 */
   const [loadError, setLoadError] = useState(false)
+  // v3.0.0 统一货架：顶部权益专区（服务类权益，消耗积分统一入口）
+  const [offers, setOffers] = useState<MallOfferItem[]>([])
+  /** v3.0.0 统一货架分栏：feed=货源 / benefit=权益 */
+  const [activeTab, setActiveTab] = useState<'feed' | 'benefit'>('feed')
+
+  /** 加载服务类权益（置顶卡等），失败静默降级为空 */
+  useEffect(() => {
+    Promise.all([
+      getMallOffers({ kind: 3, pageSize: 20 }),
+      getMallOffers({ kind: 2, pageSize: 20 })
+    ])
+      .then(([svc, phy]) => setOffers([...(svc?.items || []), ...(phy?.items || [])]))
+      .catch(() => setOffers([]))
+  }, [])
 
   /** 组装货源流查询参数（关键词 + 品牌/类型/尺寸 + 排序 + 分页），over 覆盖变更字段 */
   const buildParams = (p: number, over?: Partial<MallFeedParams>): MallFeedParams => ({
@@ -217,6 +231,20 @@ export default function MallPage() {
           <Text style={{ ...fs(12), color: t.textTertiary }}>置顶卡 · 挂礼</Text>
           <Icon name='chevron-right' size={16} color={t.textTertiary} />
         </View>
+
+        {/* v3.0.0 统一货架：货源 / 权益 分栏 */}
+        <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: 12, marginRight: 12, marginTop: 14 }}>
+          <View style={{ marginRight: 22 }} onClick={() => setActiveTab('feed')}>
+            <Text style={{ ...fs(15, activeTab === 'feed'), color: activeTab === 'feed' ? t.textPrimary : t.textSecondary }}>货源</Text>
+            <View style={{ height: 3, borderRadius: 2, marginTop: 4, backgroundColor: activeTab === 'feed' ? t.primary : 'transparent' }} />
+          </View>
+          <View onClick={() => setActiveTab('benefit')}>
+            <Text style={{ ...fs(15, activeTab === 'benefit'), color: activeTab === 'benefit' ? t.textPrimary : t.textSecondary }}>权益</Text>
+            <View style={{ height: 3, borderRadius: 2, marginTop: 4, backgroundColor: activeTab === 'benefit' ? t.primary : 'transparent' }} />
+          </View>
+        </View>
+
+        {activeTab === 'feed' && (<>
 
         {/* 搜索输入行（v1.4.51）：对齐发现页——38 高胶囊 + 左侧放大镜 + 右侧常显文字「搜索」 */}
         <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: 12, marginRight: 12, marginTop: 12 }}>
@@ -368,6 +396,33 @@ export default function MallPage() {
             </View>
           )}
         </View>
+        </>)}
+
+        {activeTab === 'benefit' && (
+          <View style={{ marginLeft: 12, marginRight: 12, marginTop: 12 }}>
+            {offers.length === 0 ? (
+              <View style={{ paddingTop: 48, paddingBottom: 48, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <Icon name='gift' size={48} color={t.border} />
+                <Text style={{ ...fs(15), color: t.textSecondary, marginTop: 12 }}>暂无权益</Text>
+              </View>
+            ) : (
+              <View style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                {offers.map((o) => (
+                  <View
+                    key={o.offerId}
+                    onClick={() => Taro.navigateTo({ url: '/pages/my/redeem' })}
+                    style={{ width: '48.5%', backgroundColor: t.bgCard, borderRadius: 12, paddingLeft: 12, paddingRight: 12, paddingTop: 12, paddingBottom: 12, marginBottom: 10 }}
+                  >
+                    <Text numberOfLines={2} style={{ ...fs(14), color: t.textPrimary }}>{o.title}</Text>
+                    <Text style={{ ...fs(12), color: t.textTertiary, marginTop: 4 }}>{o.kind === 3 ? '服务权益' : '实物礼品'}</Text>
+                    <Text style={{ ...fs(15, true), color: t.primary, marginTop: 6 }}>{o.pointsPrice ?? 0} 积分</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+        )}
+
         <View style={{ height: 80 }} />
       </View>
     </PageLayout>

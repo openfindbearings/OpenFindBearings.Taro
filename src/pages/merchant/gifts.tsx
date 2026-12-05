@@ -35,7 +35,7 @@ function auditBadge(g: MyGift, t: any): { text: string; color: string } {
   // 改动说明（v2.13.2 配色统一）：硬编码橙/红改走主题 token
   if (g.auditState === GIFT_AUDIT.PENDING) return { text: '待审核', color: t.warning }
   if (g.auditState === GIFT_AUDIT.REJECTED) return { text: '已驳回', color: t.danger }
-  if (g.enabled) return { text: `在售 ${g.pointPrice}分`, color: t.success }
+  if (g.enabled) return { text: `在售 ${g.pointsPrice ?? g.pointPrice ?? 0}分`, color: t.success }
   return { text: '已下架', color: t.textTertiary }
 }
 
