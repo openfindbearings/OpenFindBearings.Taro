@@ -210,3 +210,29 @@ export function getMallFeed(params: MallFeedParams) {
   })
   return request<Paged<MallFeedItem>>(`${API.MALL_FEED}?${qs}`, { auth: false })
 }
+
+/** 统一货架条目（v3.0.0，BFF /mobile/mall/offers）：kind 1=轴承 2=实物 3=服务权益 */
+export interface MallOfferItem {
+  offerId: string
+  sourceType: number
+  sellerType: number
+  kind: number
+  title: string
+  coverImage?: string | null
+  priceMode: number
+  cashPrice?: number | null
+  pointsPrice?: number | null
+  pointsDeductCap?: number | null
+  stock?: number | null
+}
+
+/** 拉取统一货架（匿名可读；可按品类/卖家过滤） */
+export function getMallOffers(params: { kind?: number; sellerType?: number; page?: number; pageSize?: number } = {}) {
+  const qs = buildQuery({
+    kind: params.kind,
+    sellerType: params.sellerType,
+    page: params.page ?? 1,
+    pageSize: params.pageSize ?? 20
+  })
+  return request<Paged<MallOfferItem>>(`${API.MALL_OFFERS}?${qs}`, { auth: false })
+}
