@@ -1,4 +1,4 @@
-// 商城页（v2.14.0 商城导购）：从"积分权益橱窗"升级为"货源导购"——认证商家的出售中货源瀑布流。
+﻿// 商城页（v2.14.0 商城导购）：从"积分权益橱窗"升级为"货源导购"——认证商家的出售中货源瀑布流。
 // 改动说明（v1.7.53）：货源口径收敛为"可成交货源"——接口默认只出认证商家的出售中商品，
 //   未认证与互联网来源数据只在型号详情的"参考在售"段出现，故空态需说明口径而非笼统"暂无货源"。
 // 信息架构：商城 Tab = 供给侧货源导购（对比 首页=工具查询、发现=需求侧寻货）。
@@ -80,8 +80,8 @@ export default function MallPage() {
   /** 加载服务类权益（置顶卡等），失败静默降级为空 */
   useEffect(() => {
     Promise.all([
-      getMallOffers({ kind: 3, pageSize: 20 }),
-      getMallOffers({ kind: 2, pageSize: 20 })
+      getMallOffers({ kind: 3, pageSize: 100 }),
+      getMallOffers({ kind: 2, pageSize: 100 })
     ])
       .then(([svc, phy]) => setOffers([...(svc?.items || []), ...(phy?.items || [])]))
       .catch(() => setOffers([]))
@@ -420,6 +420,12 @@ export default function MallPage() {
                 ))}
               </View>
             )}
+            <View
+              onClick={() => Taro.navigateTo({ url: '/pages/my/redeem' })}
+              style={{ marginTop: 6, paddingTop: 10, paddingBottom: 10, borderRadius: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', borderStyle: 'solid', borderWidth: 1, borderColor: t.border }}
+            >
+              <Text style={{ ...fs(14), color: t.primary }}>去兑换页查看全部权益</Text>
+            </View>
           </View>
         )}
 
