@@ -72,7 +72,7 @@ export default function MerchantOrdersPage() {
   }
 
   return (
-    <PageLayout nav={<NavBar title='我的订单' />}>
+    <PageLayout nav={<NavBar title='我的订单' showBack />}>
       <View>
         {/* 分栏 */}
         <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: 12, marginRight: 12, marginTop: 12 }}>

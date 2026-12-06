@@ -48,7 +48,7 @@ export default function MyRightsPage() {
   }
 
   return (
-    <PageLayout nav={<NavBar title='我的权益' />}>
+    <PageLayout nav={<NavBar title='我的权益' showBack />}>
       <View>
         {/* 分栏：生效中 / 已过期 */}
         <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: 12, marginRight: 12, marginTop: 12 }}>
