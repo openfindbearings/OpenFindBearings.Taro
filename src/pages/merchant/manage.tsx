@@ -34,7 +34,7 @@ import { pickImagePath } from '../../services/pickImage'
 import { searchBearings, type Bearing } from '../../services/bearing'
 // v2.3.0 商城置顶卡：目录/兑换（花轴承币买曝光，履约=该型号商家列表置顶 N 小时）
 import { getMallItems, redeemMallItem, MALL_CATEGORY, type MallCatalog } from '../../services/mall'
-// 改动说明（v2.10.0 商家金）：支付面板读站点配置的商家金兑换率显示个人代付折算价
+// 支付面板：个人轴承币支付
 import { showConfirmDialog } from '../../components/ConfirmDialog'
 
 const PAGE_SIZE = 20
@@ -270,8 +270,8 @@ export default function MerchantManagePage() {
     }
 
     const sheet = await Taro.showActionSheet({
-      // 改动说明（v2.10.0 商家金）：商品置顶卡按商家金定价（金库单位），标注清楚
-      itemList: pins.map((p) => `${p.name}（${p.price} 商家金）`)
+      // 商品置顶卡按轴承币定价，标注清楚
+      itemList: pins.map((p) => `${p.name}（${p.price} 轴承币）`)
     }).catch(() => null)
     if (!sheet || sheet.tapIndex < 0) return
     const picked = pins[sheet.tapIndex]

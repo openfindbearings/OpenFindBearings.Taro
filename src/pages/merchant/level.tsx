@@ -1,5 +1,5 @@
 // 商家等级页（v2.19.0 有效期制）：头部大卡（牌级图标 + 到期日 + 在售保级提示）
-// + 双指标（本期成交 / 在售）+ 四档阶梯 + 权益清单 + 商家金加减 + 等级规则入口。
+// + 双指标（本期成交 / 在售）+ 四档阶梯 + 权益清单 + 等级规则入口。
 // 数据源：/mobile/points/merchant-grade（在职成员校验，API 侧把关）
 // 规则：一期 180 天；期内达到下一档即升级并重发一期；到期按本期成交续期或降档；
 // 在售连续不足超过保级期直接降普通，不等期末。
@@ -28,7 +28,7 @@ function dateDot(iso?: string | null): string {
   return d === '-' ? '' : d.replace(/-/g, '.')
 }
 
-/** 商家等级页：牌级、有效期、双指标进度、阶梯、权益与商家金加减 */
+/** 商家等级页：牌级、有效期、双指标进度、阶梯与权益清单 */
 export default function MerchantLevelPage() {
   const t = useTheme()
   const fs = useFs()
@@ -40,7 +40,7 @@ export default function MerchantLevelPage() {
   useDidShow(() => {
     if (!current?.merchantId) return
     void getMerchantGrade(current.merchantId).then(setDetail)
-    // 商家金牌片：余额 + 最近 5 条加减流水；失败静默（不影响等级主信息）
+
   })
 
   const nav = <NavBar title='商家等级' showBack onBack={() => Taro.navigateBack()} />
