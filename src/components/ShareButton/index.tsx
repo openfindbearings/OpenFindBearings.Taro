@@ -149,7 +149,7 @@ const inner = (
             </View>
             <View style={{ marginLeft: 12, flexShrink: 1, justifyContent: 'center' }}>
               <Text style={{ ...fs(14), fontWeight: 'bold', color: t.textPrimary, marginBottom: 6 }}>保存海报发给朋友</Text>
-              <Text style={{ ...fs(12), color: t.textSecondary, lineHeight: 18 }}>保存图片后可直接发微信、朋友圈，或印在名片与包装上；点图片可看大图。</Text>
+              <Text style={{ ...fs(12), color: t.textSecondary }}>保存图片后可直接发微信、朋友圈，或印在名片与包装上；点图片可看大图。</Text>
             </View>
           </View>
         )}

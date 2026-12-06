@@ -241,19 +241,19 @@ export default function MallProductPage() {
             {!!item.remarks && (
               <View style={{ backgroundColor: t.bgCard, marginTop: 8, padding: 12 }}>
                 <Text style={{ ...fs(14), fontWeight: 'bold', color: t.textPrimary }}>商品说明</Text>
-                <Text style={{ ...fs(13), color: t.textSecondary, marginTop: 6, lineHeight: 20 }}>{item.remarks}</Text>
+                <Text style={{ ...fs(13), color: t.textSecondary, marginTop: 6 }}>{item.remarks}</Text>
               </View>
             )}
             {!!detail.bearingDescription && (
               <View style={{ backgroundColor: t.bgCard, marginTop: 8, padding: 12 }}>
                 <Text style={{ ...fs(14), fontWeight: 'bold', color: t.textPrimary }}>型号说明</Text>
-                <Text style={{ ...fs(13), color: t.textSecondary, marginTop: 6, lineHeight: 20 }}>{detail.bearingDescription}</Text>
+                <Text style={{ ...fs(13), color: t.textSecondary, marginTop: 6 }}>{detail.bearingDescription}</Text>
               </View>
             )}
             {!!detail.brandDescription && (
               <View style={{ backgroundColor: t.bgCard, marginTop: 8, padding: 12 }}>
                 <Text style={{ ...fs(14), fontWeight: 'bold', color: t.textPrimary }}>品牌简介</Text>
-                <Text style={{ ...fs(13), color: t.textSecondary, marginTop: 6, lineHeight: 20 }}>{detail.brandDescription}</Text>
+                <Text style={{ ...fs(13), color: t.textSecondary, marginTop: 6 }}>{detail.brandDescription}</Text>
               </View>
             )}
 

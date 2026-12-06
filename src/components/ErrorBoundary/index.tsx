@@ -56,7 +56,7 @@ export default class ErrorBoundary extends Component<PropsWithChildren, ErrorBou
           页面加载失败
         </Text>
         <Text
-          style={{ fontSize: 13, color: '#64748B', textAlign: 'center', lineHeight: 20, marginBottom: 20 }}
+          style={{ fontSize: 13, color: '#64748B', textAlign: 'center', marginBottom: 20 }}
         >
           请点击下方按钮重新加载；若仍无法恢复，请到「我的 - 关于」检查更新。
         </Text>

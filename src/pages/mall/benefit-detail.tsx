@@ -183,7 +183,7 @@ export default function BenefitDetailPage() {
               {/* 说明 */}
               <View style={{ paddingLeft: 16, paddingRight: 16, paddingTop: 14, paddingBottom: 14 }}>
                 <Text style={{ ...fs(13), color: t.textTertiary }}>权益说明</Text>
-                <Text style={{ ...fs(14), color: t.textPrimary, marginTop: 6, lineHeight: 22 }}>{benefit.description || '暂无说明'}</Text>
+                <Text style={{ ...fs(14), color: t.textPrimary, marginTop: 6 }}>{benefit.description || '暂无说明'}</Text>
               </View>
 
               {/* 参数行 */}
