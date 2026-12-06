@@ -271,7 +271,7 @@ NOTIFICATION_PREFERENCES: `${API_PREFIX}/notifications/preferences`,
   // v3.1.0 权益目录：可售权益与礼品列表（匿名）
   MALL_BENEFITS: `${API_PREFIX}/mall/benefits`,
   // v3.1.0 我的权益：已购权益卡（登录）
-  MY_BENEFITS: `${API_PREFIX}/me/benefits`,
+  MY_BENEFITS: `${API_PREFIX}/benefits`,
   // v2.4.0 商家经济：礼品兑换/收货 + 商家金库/挂礼/礼品订单
   MALL_REDEEM_GIFT: `${API_PREFIX}/mall/redeem-gift`,
   MALL_CONFIRM_RECEIPT: (id: string) => `${API_PREFIX}/mall/orders/${id}/confirm-receipt`,
