@@ -1,6 +1,6 @@
 // 商家中心（v3.2.0 开源精简版）：自家管理员/员工的经营驾驶舱。
 // 自上而下：店铺概况 → 数据概览(KPI) → 待办中心 → 功能宫格 → 勋章 → 实力提示。
-// 商家金库与挂礼订单属交易域，由交易服务承接，本页不再展示。
+// 商家中心只保留商品、成员、寻货与店铺资料等经营信息。
 import { useState } from 'react'
 import { View, Text } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'

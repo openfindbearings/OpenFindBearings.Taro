@@ -1,7 +1,7 @@
 // 我的权益（v3.2.0 卡券包）：已购权益卡（置顶卡等）。
 // 分栏：生效中 / 已过期；卡片显示名称、生效区间与剩余天数。
 // 数据：BFF /mobile/me/benefits（UserBenefits），状态由服务端按 EndAt 惰性判定。
-// 闭源囤积上线后增加「未使用」分栏与优惠券分栏，开源仅权益卡。
+// 当前只展示已持有权益卡；状态由服务端按 EndAt 惰性判定。
 // RN 约束：仅 flex 布局、无 fixed/vh、Text 包裹、lineHeight/fontSize 数值。
 import { useState } from 'react'
 import { View, Text } from '@tarojs/components'

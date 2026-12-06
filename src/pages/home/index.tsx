@@ -17,8 +17,8 @@ import { useAuthStore } from '../../stores/auth'
 import PageLayout from '../../platforms/PageLayout'
 import NavBar from '../../components/NavBar'
 import CustomTabBar from '../../components/CustomTabBar'
-// 改动说明（扩展点）：首页快捷三钮（语音/拍/扫）与智能模式页面由 src/ext/pro 闭源实现提供——
-// 开源基座仓库在相同路径提供占位空实现（三钮渲染空、无智能模式选项），本闭源仓库此处即真实实现
+// 改动说明（扩展点）：首页快捷三钮（语音/拍/扫）与智能模式页面由 src/ext/pro 扩展实现提供——
+// 基座版本在相同路径提供占位空实现（三钮渲染空、无智能模式选项），本仓库此处为真实实现
 import { ProQuickActions, ProSearchExtras, ProSmartHome } from '../../ext/pro'
 import { openMerchant } from '../../utils/merchantNav'
 import { scanAndOpen } from '../../utils/scanRoute'
@@ -93,7 +93,7 @@ export default function HomePage() {
     </View>
   )
 
-  // 快捷入口（扩展点）：闭源实现三钮（语音/拍照/扫码），开源版渲染为空
+  // 快捷入口（扩展点）：扩展实现三钮（语音/拍照/扫码），基座版渲染为空
   const quickActions = <ProQuickActions t={t} fs={fs} />
 
   // 智能模式（扩展点）：页面骨架在主仓，内容由 src/ext/pro 渲染聊天窗；
