@@ -63,8 +63,6 @@ export const GRANT_TYPE_LABELS: Record<string, string> = {
   merchant_first_product: '首件商品上架',
   sourcing_publish_bonus: '寻货发布加量',
   sourcing_respond_bonus: '寻货应答加量',
-  // v2.6.0 M3：商家集体任务 Job 达标结算发放
-  merchant_task: '商家集体任务奖励',
   // v2.7.0 G2：每日任务板三件套（签到 + 纠错 + 应答）额外奖励
   daily_combo: '每日任务板三件套',
   // 名词统一（成就/徽章→勋章）：历史流水保留展示（v2.12.0 起勋章纯荣誉不再产币）
@@ -126,7 +124,7 @@ export interface MerchantBuff {
   rank: number
   labels: string[]
   nextHint: string
-  /** v2.12.0 等级玩法：下一档升档礼（商家金，终身一次；最高档 null） */
+  /** 下一档升档礼（终身一次；最高档为 null） */
   /** v2.12.0 等级玩法：本店保级截止时刻（UTC ISO；仅 merchantId 本店视角返回，掉级倒计时卡数据源） */
   graceUntil?: string | null
 }
@@ -176,7 +174,7 @@ export interface MerchantGradeDetail {
   gradeDisplay: string
   isVerified: boolean
   onSaleCount: number
-  /** v2.18.0 牌级重构：本有效期内的计分成功撮合次数（金库已退出定级，仅保留展示于金库页） */
+  /** v2.18.0 牌级重构：本有效期内的计分成功撮合次数 */
   dealCount: number
   /** 保住当前牌级所需的本期成交次数（普通/铜牌为 0） */
   requiredDeals: number

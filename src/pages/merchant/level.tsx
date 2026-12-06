@@ -224,7 +224,7 @@ export default function MerchantLevelPage() {
             </View>
           ))
         )}
-        <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 10 }}>以上加成发给成员本人（个人轴承币与每日免费额度），不进入商家金；掉级先进保级期，只停权益不罚币</Text>
+        <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 10 }}>以上加成发给成员本人（个人轴承币与每日免费额度）；掉级先进保级期，只停权益不罚币</Text>
       </View>
 
       <View style={{ backgroundColor: t.bgCard, marginLeft: 12, marginRight: 12, marginTop: 12, borderRadius: 12 }}>
