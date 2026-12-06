@@ -1,11 +1,9 @@
-﻿// 商城页（v2.14.0 商城导购）：从"积分权益橱窗"升级为"货源导购"——认证商家的出售中货源瀑布流。
-// 改动说明（v1.7.53）：货源口径收敛为"可成交货源"——接口默认只出认证商家的出售中商品，
-//   未认证与互联网来源数据只在型号详情的"参考在售"段出现，故空态需说明口径而非笼统"暂无货源"。
-// 信息架构：商城 Tab = 供给侧货源导购（对比 首页=工具查询、发现=需求侧寻货）。
-// 数据源：BFF /mobile/mall/feed（匿名可访问）；卡片图片与文字区进货源详情（轴承详情），商家行进店铺页，
-//   「联系商家」直接预填一对一邀请跳发布页（v1.8.5，未登录先引导登录）。
-// 权益兑换主体迁至"我的-积分"线（pages/my/redeem），本页顶部留小入口。
-// 本页只做货源导购展示，不含成交流程；后续增量经扩展点 ProProductAction 后插。
+// 商城页（v3.1.0 统一货架）：顶部全商城搜索 + 货源/权益分栏。
+// 信息架构：商城 Tab = 供给侧货源与权益（对比 首页=工具查询、发现=需求侧寻货）。
+// 搜索：关键词走统一货架 /mobile/mall/offers，结果混合轴承货源、实物商品与服务权益。
+// 货源：BFF /mobile/mall/feed（匿名可访问）；卡片图片与文字区进货源详情，商家行进店铺页。
+// 权益：BFF /mobile/mall/items（目录），卡片点击进权益详情页再发起置顶。
+// 本页只做展示，不含成交流程；后续增量经扩展点 ProProductAction 后插。
 // RN 约束：仅 flex 布局、无 fixed/vh、Text 包裹、lineHeight/fontSize 数值。
 import { useEffect, useState } from 'react'
 import { View, Text, Input, ScrollView } from '@tarojs/components'
@@ -14,13 +12,14 @@ import Icon from '../../components/Icon'
 import PageLayout from '../../platforms/PageLayout'
 import NavBar from '../../components/NavBar'
 import CustomTabBar from '../../components/CustomTabBar'
+import BenefitCover from '../../components/BenefitCover'
 import ProductCard from '../../components/ProductCard'
 import { showConfirmDialog } from '../../components/ConfirmDialog'
 import { useAuthStore } from '../../stores/auth'
 import { useTheme } from '../../hooks/useTheme'
 import { useFs } from '../../hooks/useFontScale'
 import { setObject } from '../../utils/storage'
-import { getMallFeed, getMallOffers, type MallFeedItem, type MallFeedParams, type MallOfferItem } from '../../services/mall'
+import { getBenefits, getMallFeed, getMallOffers, type MallFeedItem, type MallFeedParams, type MallItem, type MallOfferItem } from '../../services/mall'
 import { getHome, type HomeRef } from '../../services/home'
 import { openMerchant } from '../../utils/merchantNav'
 
@@ -42,6 +41,7 @@ const SORTS: { key: 'created' | 'price' | 'viewcount'; label: string }[] = [
 
 /** 尺寸筛选内部状态 */
 interface SizeState { minIn?: number; maxIn?: number; minOut?: number; maxOut?: number; minW?: number; maxW?: number }
+
 
 /** 商城货源导购页 */
 export default function MallPage() {
@@ -72,19 +72,20 @@ export default function MallPage() {
   const [loadingMore, setLoadingMore] = useState(false)
   /** 加载失败态（v1.7.54）：与"暂无货源"区分，空态文案与重试入口据此分支 */
   const [loadError, setLoadError] = useState(false)
-  // v3.0.0 统一货架：顶部权益专区（服务类权益，消耗积分统一入口）
-  const [offers, setOffers] = useState<MallOfferItem[]>([])
+  /** v3.1.0 权益目录（服务类商品与实物礼品） */
+  const [benefits, setBenefits] = useState<MallItem[]>([])
+  /** v3.1.0 统一搜索：有关键词时展示混合结果，清空恢复分栏 */
+  const [searchMode, setSearchMode] = useState(false)
+  const [searchResults, setSearchResults] = useState<MallOfferItem[]>([])
+  const [searchLoading, setSearchLoading] = useState(false)
   /** v3.0.0 统一货架分栏：feed=货源 / benefit=权益 */
   const [activeTab, setActiveTab] = useState<'feed' | 'benefit'>('feed')
 
-  /** 加载服务类权益（置顶卡等），失败静默降级为空 */
+  /** 加载权益目录（服务类与实物），失败静默降级为空 */
   useEffect(() => {
-    Promise.all([
-      getMallOffers({ kind: 3, pageSize: 100 }),
-      getMallOffers({ kind: 2, pageSize: 100 })
-    ])
-      .then(([svc, phy]) => setOffers([...(svc?.items || []), ...(phy?.items || [])]))
-      .catch(() => setOffers([]))
+    getBenefits()
+      .then((r) => setBenefits(r || []))
+      .catch(() => setBenefits([]))
   }, [])
 
   /** 组装货源流查询参数（关键词 + 品牌/类型/尺寸 + 排序 + 分页），over 覆盖变更字段 */
@@ -132,12 +133,25 @@ export default function MallPage() {
     getHome().then((h) => { setBrands(h?.brands || []); setTypes(h?.bearingTypes || []) }).catch(() => { /* 静默 */ })
   })
 
-  /** 关键词搜索 */
-  const doSearch = () => {
+  /** 全商城搜索（v3.1.0）：关键词命中轴承型号、实物商品与服务权益；空词恢复分栏 */
+  const doSearch = async () => {
     const k = input.trim()
     setKeyword(k)
-    setPage(1)
-    void load(true, { keyword: k || undefined })
+    if (!k) {
+      setSearchMode(false)
+      setSearchResults([])
+      void load(true, { keyword: undefined })
+      return
+    }
+    setSearchMode(true)
+    setSearchLoading(true)
+    try {
+      const r = await getMallOffers({ keyword: k, pageSize: 50 })
+      setSearchResults(r?.items || [])
+    } catch {
+      setSearchResults([])
+    }
+    setSearchLoading(false)
   }
 
   /** 排序：点击已选字段切换升降序，否则选中新字段（热度默认降序，其余升序） */
@@ -153,6 +167,7 @@ export default function MallPage() {
 
   /** 选/清品牌筛选 */
   const selectBrand = (b: HomeRef | null) => { setBrand(b); setPage(1); void load(true, { brandId: b?.id }) }
+
   /** 选/清类型筛选 */
   const selectType = (x: HomeRef | null) => { setType(x); setPage(1); void load(true, { bearingTypeId: x?.id }) }
 
@@ -174,12 +189,12 @@ export default function MallPage() {
     void load(true, { minInnerDiameter: undefined, maxInnerDiameter: undefined, minOuterDiameter: undefined, maxOuterDiameter: undefined, minWidth: undefined, maxWidth: undefined })
   }
 
-  /** 触底加载下一页 */
+  /** 触底加载下一页（搜索态不追加） */
   const loadMore = () => {
+    if (searchMode) return
     if (loadingMore || loading || items.length >= total) return
     void load(false)
   }
-
 
   // 改动说明：自己名下商户直接进经营工作台，其他商家进公开主页
   /** 商品详情（v1.4.26 批次一）：商城卡片图片/文字区进入商家商品页 */
@@ -208,6 +223,22 @@ export default function MallPage() {
     Taro.navigateTo({ url: '/pages/discover/publish' })
   }
 
+  /** 权益详情（v3.1.0）：点卡片进详情页再发起置顶 */
+  const goBenefit = (id: string) => Taro.navigateTo({ url: `/pages/mall/benefit-detail?id=${id}` })
+
+  /** 统一搜索结果的点击路由：轴承进商品详情，服务权益进权益详情，实物礼品进兑换页 */
+  const openSearchResult = (o: MallOfferItem) => {
+    if (o.kind === 1) {
+      Taro.navigateTo({ url: `/pages/home/bearingDetail?id=${o.sourceId}` })
+      return
+    }
+    if (o.kind === 3) {
+      goBenefit(o.sourceId)
+      return
+    }
+    Taro.navigateTo({ url: '/pages/my/redeem' })
+  }
+
   const hasFilter = !!(brand || type || size.minIn != null || size.maxIn != null || size.minOut != null || size.maxOut != null || size.minW != null || size.maxW != null)
 
   /** 尺寸范围文案 */
@@ -221,53 +252,87 @@ export default function MallPage() {
   return (
     <PageLayout nav={<NavBar title='商城' />} tabbar={<CustomTabBar />} onEndReached={loadMore}>
       <View>
-        {/* 顶部：权益兑换入口（主体已迁至"我的-积分"线，此处留小入口） */}
-        <View
-          style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', backgroundColor: t.bgCard, marginLeft: 12, marginRight: 12, marginTop: 12, borderRadius: 12, paddingLeft: 14, paddingRight: 14, paddingTop: 11, paddingBottom: 11 }}
-          onClick={() => Taro.navigateTo({ url: '/pages/my/redeem' })}
-        >
-          <Icon name='gift' size={18} color={t.primary} />
-          <Text style={{ ...fs(14), color: t.textPrimary, marginLeft: 8, flex: 1 }}>轴承币权益兑换</Text>
-          <Text style={{ ...fs(12), color: t.textTertiary }}>置顶卡 · 挂礼</Text>
-          <Icon name='chevron-right' size={16} color={t.textTertiary} />
-        </View>
-
-        {/* v3.0.0 统一货架：货源 / 权益 分栏 */}
-        <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: 12, marginRight: 12, marginTop: 14 }}>
-          <View style={{ marginRight: 22 }} onClick={() => setActiveTab('feed')}>
-            <Text style={{ ...fs(15, activeTab === 'feed'), color: activeTab === 'feed' ? t.textPrimary : t.textSecondary }}>货源</Text>
-            <View style={{ height: 3, borderRadius: 2, marginTop: 4, backgroundColor: activeTab === 'feed' ? t.primary : 'transparent' }} />
-          </View>
-          <View onClick={() => setActiveTab('benefit')}>
-            <Text style={{ ...fs(15, activeTab === 'benefit'), color: activeTab === 'benefit' ? t.textPrimary : t.textSecondary }}>权益</Text>
-            <View style={{ height: 3, borderRadius: 2, marginTop: 4, backgroundColor: activeTab === 'benefit' ? t.primary : 'transparent' }} />
-          </View>
-        </View>
-
-        {activeTab === 'feed' && (<>
-
-        {/* 搜索输入行（v1.4.51）：对齐发现页——38 高胶囊 + 左侧放大镜 + 右侧常显文字「搜索」 */}
+        {/* v3.1.0 全商城搜索：置顶，命中轴承货源、实物商品与服务权益 */}
         <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: 12, marginRight: 12, marginTop: 12 }}>
           <View style={{ flex: 1, display: 'flex', flexDirection: 'row', alignItems: 'center', height: 38, borderRadius: 19, backgroundColor: t.bgInput, paddingLeft: 12, paddingRight: 12 }}>
             <Icon name='search' size={16} color={t.textTertiary} />
             <Input
               style={{ ...fs(15), flex: 1, marginLeft: 6, marginRight: 6, color: t.textPrimary }}
               type='text'
-              placeholder='搜型号、品牌、类型...'
+              placeholder='搜型号、商品、权益'
               placeholderTextColor={t.textTertiary}
               value={input}
               onInput={(e: any) => setInput(e.detail.value)}
               onConfirm={doSearch}
               confirmType='search'
             />
+            {input.length > 0 && (
+              <View onClick={() => { setInput(''); setKeyword(''); setSearchMode(false); setSearchResults([]); void load(true, { keyword: undefined }) }}>
+                <Icon name='x-circle' size={15} color={t.textTertiary} />
+              </View>
+            )}
           </View>
           <Text
-            onClick={doSearch}
+            onClick={() => void doSearch()}
             style={{ ...fs(14), color: t.primary, marginLeft: 10, paddingTop: 9, paddingBottom: 9 }}
           >
             搜索
           </Text>
         </View>
+
+        {/* v3.1.0 搜索结果：混合列表（轴承 / 实物 / 权益） */}
+        {searchMode && (
+          <View style={{ marginLeft: 12, marginRight: 12, marginTop: 12 }}>
+            {searchLoading ? (
+              <View style={{ padding: 24, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ ...fs(14), color: t.textSecondary }}>搜索中…</Text>
+              </View>
+            ) : searchResults.length === 0 ? (
+              <View style={{ paddingTop: 48, paddingBottom: 48, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <Icon name='search' size={48} color={t.border} />
+                <Text style={{ ...fs(15), color: t.textSecondary, marginTop: 12 }}>没有找到「{keyword}」相关结果</Text>
+                <Text style={{ ...fs(13), color: t.textTertiary, marginTop: 6 }}>换个型号或关键词试试</Text>
+              </View>
+            ) : (
+              <View style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                {searchResults.map((o) => (
+                  <View
+                    key={o.offerId}
+                    onClick={() => openSearchResult(o)}
+                    style={{ width: '48.5%', backgroundColor: t.bgCard, borderRadius: 12, paddingLeft: 12, paddingRight: 12, paddingTop: 12, paddingBottom: 12, marginBottom: 10 }}
+                  >
+                    <Text numberOfLines={2} style={{ ...fs(14), color: t.textPrimary }}>{o.title}</Text>
+                    <Text style={{ ...fs(12), color: t.textTertiary, marginTop: 4 }}>{o.kind === 1 ? '轴承货源' : o.kind === 2 ? '实物礼品' : '服务权益'}</Text>
+                    <Text style={{ ...fs(15, true), color: t.primary, marginTop: 6 }}>
+                      {o.kind === 1 ? (o.cashPrice != null ? `¥${o.cashPrice}` : '价格面议') : `${o.pointsPrice ?? 0} 积分`}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            {!searchLoading && searchResults.length > 0 && (
+              <View style={{ paddingTop: 4, paddingBottom: 8, display: 'flex', alignItems: 'center' }}>
+                <Text style={{ ...fs(12), color: t.textTertiary }}>共 {searchResults.length} 条结果</Text>
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* v3.0.0 统一货架：货源 / 权益 分栏（搜索态隐藏） */}
+        {!searchMode && (
+          <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: 12, marginRight: 12, marginTop: 14 }}>
+            <View style={{ marginRight: 22 }} onClick={() => setActiveTab('feed')}>
+              <Text style={{ ...fs(15, activeTab === 'feed'), color: activeTab === 'feed' ? t.textPrimary : t.textSecondary }}>货源</Text>
+              <View style={{ height: 3, borderRadius: 2, marginTop: 4, backgroundColor: activeTab === 'feed' ? t.primary : 'transparent' }} />
+            </View>
+            <View onClick={() => setActiveTab('benefit')}>
+              <Text style={{ ...fs(15, activeTab === 'benefit'), color: activeTab === 'benefit' ? t.textPrimary : t.textSecondary }}>权益</Text>
+              <View style={{ height: 3, borderRadius: 2, marginTop: 4, backgroundColor: activeTab === 'benefit' ? t.primary : 'transparent' }} />
+            </View>
+          </View>
+        )}
+
+        {!searchMode && activeTab === 'feed' && (<>
         {/* 排序栏 + 筛选开关 */}
         <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', backgroundColor: t.bgCard, marginLeft: 12, marginRight: 12, marginTop: 12, borderRadius: 12, paddingLeft: 12, paddingRight: 12, paddingTop: 10, paddingBottom: 10 }}>
           {SORTS.map((s) => (
@@ -398,31 +463,46 @@ export default function MallPage() {
         </View>
         </>)}
 
-        {activeTab === 'benefit' && (
+        {/* v3.1.0 权益卡片：动态展示时长与适用对象，点击进详情 */}
+        {!searchMode && activeTab === 'benefit' && (
           <View style={{ marginLeft: 12, marginRight: 12, marginTop: 12 }}>
-            {offers.length === 0 ? (
+            {benefits.length === 0 ? (
               <View style={{ paddingTop: 48, paddingBottom: 48, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <Icon name='gift' size={48} color={t.border} />
                 <Text style={{ ...fs(15), color: t.textSecondary, marginTop: 12 }}>暂无权益</Text>
               </View>
             ) : (
               <View style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-                {offers.map((o) => (
+                {benefits.map((b) => (
                   <View
-                    key={o.offerId}
-                    onClick={() => Taro.navigateTo({ url: '/pages/my/redeem' })}
-                    style={{ width: '48.5%', backgroundColor: t.bgCard, borderRadius: 12, paddingLeft: 12, paddingRight: 12, paddingTop: 12, paddingBottom: 12, marginBottom: 10 }}
+                    key={b.id}
+                    onClick={() => goBenefit(b.id)}
+                    style={{ width: '48.5%', backgroundColor: t.bgCard, borderRadius: 12, overflow: 'hidden', marginBottom: 10 }}
                   >
-                    <Text numberOfLines={2} style={{ ...fs(14), color: t.textPrimary }}>{o.title}</Text>
-                    <Text style={{ ...fs(12), color: t.textTertiary, marginTop: 4 }}>{o.kind === 3 ? '服务权益' : '实物礼品'}</Text>
-                    <Text style={{ ...fs(15, true), color: t.primary, marginTop: 6 }}>{o.pointsPrice ?? 0} 积分</Text>
+                    <BenefitCover
+                      variant={(b.targetKind ?? 1) === 2 ? 'demand' : 'product'}
+                      badge={String(b.durationHours ?? 0)}
+                      label={(b.targetKind ?? 1) === 2 ? '寻货置顶' : '商品置顶'}
+                      height={104}
+                    />
+                    <View style={{ paddingLeft: 10, paddingRight: 10, paddingTop: 8, paddingBottom: 10 }}>
+                      <Text numberOfLines={1} style={{ ...fs(14), color: t.textPrimary }}>{b.name}</Text>
+                      <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 3 }}>{(b.targetKind ?? 1) === 2 ? '公开大厅优先展示' : '商家列表优先展示'}</Text>
+                      <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+                        <Text style={{ ...fs(15, true), color: t.primary }}>{b.price} 积分</Text>
+                        <View style={{ flex: 1 }} />
+                        <View style={{ paddingLeft: 10, paddingRight: 10, paddingTop: 4, paddingBottom: 4, borderRadius: 12, backgroundColor: t.primary }}>
+                          <Text style={{ ...fs(12), color: '#FFFFFF' }}>去置顶</Text>
+                        </View>
+                      </View>
+                    </View>
                   </View>
                 ))}
               </View>
             )}
             <View
               onClick={() => Taro.navigateTo({ url: '/pages/my/redeem' })}
-              style={{ marginTop: 6, paddingTop: 10, paddingBottom: 10, borderRadius: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', borderStyle: 'solid', borderWidth: 1, borderColor: t.border }}
+              style={{ marginTop: 2, paddingTop: 10, paddingBottom: 10, borderRadius: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', borderStyle: 'solid', borderWidth: 1, borderColor: t.border }}
             >
               <Text style={{ ...fs(14), color: t.primary }}>去兑换页查看全部权益</Text>
             </View>

@@ -266,6 +266,10 @@ NOTIFICATION_PREFERENCES: `${API_PREFIX}/notifications/preferences`,
   MALL_OFFERS: `${API_PREFIX}/mall/offers`,
   // v1.4.26 批次一：商家商品单品详情（商城卡片点图片/文字区）
   MALL_MERCHANT_ITEM: (id: string) => `${API_PREFIX}/mall/items/${id}`,
+  // v3.0.0 权益详情：服务类商品（置顶卡等）单条详情
+  MALL_BENEFIT: (id: string) => `${API_PREFIX}/mall/benefits/${id}`,
+  // v3.1.0 权益目录：可售权益与礼品列表（匿名）
+  MALL_BENEFITS: `${API_PREFIX}/mall/benefits`,
   // v2.4.0 商家经济：礼品兑换/收货 + 商家金库/挂礼/礼品订单
   MALL_REDEEM_GIFT: `${API_PREFIX}/mall/redeem-gift`,
   MALL_CONFIRM_RECEIPT: (id: string) => `${API_PREFIX}/mall/orders/${id}/confirm-receipt`,
