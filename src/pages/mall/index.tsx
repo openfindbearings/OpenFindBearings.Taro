@@ -232,11 +232,8 @@ export default function MallPage() {
       Taro.navigateTo({ url: `/pages/home/bearingDetail?id=${o.sourceId}` })
       return
     }
-    if (o.kind === 3) {
-      goBenefit(o.sourceId)
-      return
-    }
-    Taro.navigateTo({ url: '/pages/my/redeem' })
+    // 权益与实物礼品统一进详情，详情页按商品形态切换兑换方式
+    goBenefit(o.sourceId)
   }
 
   const hasFilter = !!(brand || type || size.minIn != null || size.maxIn != null || size.minOut != null || size.maxOut != null || size.minW != null || size.maxW != null)
@@ -501,7 +498,7 @@ export default function MallPage() {
               </View>
             )}
             <View
-              onClick={() => Taro.navigateTo({ url: '/pages/my/redeem' })}
+              onClick={() => Taro.navigateTo({ url: '/pages/my/rights' })}
               style={{ marginTop: 2, paddingTop: 10, paddingBottom: 10, borderRadius: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', borderStyle: 'solid', borderWidth: 1, borderColor: t.border }}
             >
               <Text style={{ ...fs(14), color: t.primary }}>去兑换页查看全部权益</Text>

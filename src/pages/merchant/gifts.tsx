@@ -19,12 +19,10 @@ import { showConfirmDialog } from '../../components/ConfirmDialog'
 import { vibrateSuccess } from '../../utils/haptics'
 import {
   getTreasury, getMyGifts, createGift, offShelfGift,
-  uploadGiftImage, getGiftOrders, shipGiftOrder,
-  GIFT_AUDIT, SHIP_STATUS,
-  type TreasuryAccount, type MyGift, type GiftOrder
+  uploadGiftImage,
+  GIFT_AUDIT,
+  type TreasuryAccount, type MyGift
 } from '../../services/gifts'
-import type { Paged } from '../../services/bearing'
-import { formatTime } from '../../utils/format'
 // 改动说明（v2.13.2 配色统一）：等级徽章色统一走全局色带（原先一律紫，与详情/头部不一致）
 import { getMerchantGradeBand, merchantGradeToRank } from '../../utils/level'
 
@@ -47,8 +45,6 @@ export default function MerchantGiftsPage() {
 
   const [treasury, setTreasury] = useState<TreasuryAccount | null>(null)
   const [gifts, setGifts] = useState<MyGift[]>([])
-  const [orders, setOrders] = useState<GiftOrder[]>([])
-  const [orderFilter, setOrderFilter] = useState<number>(SHIP_STATUS.PENDING)
 
   // 申请挂礼表单（内嵌展开，RN 无 fixed 弹层）
   const [applyOpen, setApplyOpen] = useState(false)
@@ -58,14 +54,10 @@ export default function MerchantGiftsPage() {
   const [aImage, setAImage] = useState('')
   const [aBusy, setABusy] = useState(false)
 
-  // 发货输入（一次只操作一单）
-  const [shipFor, setShipFor] = useState<string | null>(null)
-  const [tracking, setTracking] = useState('')
 
   const reload = () => {
     void getTreasury().then((r) => setTreasury(r || null)).catch(() => { /* 静默 */ })
     void getMyGifts().then((r) => setGifts(r || [])).catch(() => { /* 静默 */ })
-    void getGiftOrders(orderFilter, 1, 20).then((r) => setOrders((r as Paged<GiftOrder> | null)?.items || [])).catch(() => { /* 静默 */ })
   }
   useDidShow(() => { if (isLoggedIn) reload() })
 
@@ -124,23 +116,6 @@ export default function MerchantGiftsPage() {
   }
 
   /** 发货（单号必填；提交后 7 天买家未确认将自动结算） */
-  const doShip = async (o: GiftOrder) => {
-    if (!tracking.trim()) {
-      Taro.showToast({ title: '请填写物流单号', icon: 'none' })
-      return
-    }
-    try {
-      await shipGiftOrder(o.id, tracking.trim())
-      void vibrateSuccess()
-      setShipFor(null)
-      setTracking('')
-      Taro.showToast({ title: '已发货', icon: 'success' })
-      void getGiftOrders(orderFilter, 1, 20).then((r) => setOrders((r as Paged<GiftOrder> | null)?.items || [])).catch(() => { /* 静默 */ })
-    } catch (e: any) {
-      Taro.showToast({ title: e?.message || '发货失败', icon: 'none' })
-    }
-  }
-
   const inputStyle: any = { backgroundColor: t.bgInput, borderRadius: 8, paddingLeft: 10, paddingRight: 10, paddingTop: 9, paddingBottom: 9, marginTop: 8, color: t.textPrimary }
 
   return (
@@ -249,62 +224,7 @@ export default function MerchantGiftsPage() {
             )}
           </View>
 
-          {/* 礼品订单（发货义务） */}
-          <View style={{ marginLeft: 12, marginRight: 12, marginTop: 16 }}>
-            <Text style={{ ...fs(13), color: t.textSecondary }}>礼品订单</Text>
-            <View style={{ display: 'flex', flexDirection: 'row', marginTop: 8 }}>
-              {[SHIP_STATUS.PENDING, SHIP_STATUS.SHIPPED].map((s) => (
-                <View
-                  key={s}
-                  style={{ borderRadius: 14, paddingLeft: 12, paddingRight: 12, paddingTop: 5, paddingBottom: 5, marginRight: 8, backgroundColor: orderFilter === s ? t.primary : t.bgInput }}
-                  onClick={() => { setOrderFilter(s); void getGiftOrders(s, 1, 20).then((r) => setOrders((r as Paged<GiftOrder> | null)?.items || [])).catch(() => { /* 静默 */ }) }}
-                >
-                  <Text style={{ ...fs(12), color: orderFilter === s ? '#FFFFFF' : t.textSecondary }}>{s === SHIP_STATUS.PENDING ? '待发货' : '已发货'}</Text>
-                </View>
-              ))}
-            </View>
-
-            {orders.map((o) => (
-              <View key={o.id} style={{ backgroundColor: t.bgCard, borderRadius: 12, padding: 12, marginTop: 10 }}>
-                <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
-                  <Text style={{ ...fs(14), color: t.textPrimary, flex: 1, fontWeight: '600' }}>{o.itemName}</Text>
-                  <Text style={{ ...fs(13), color: t.primary, fontWeight: '700' }}>+{o.pointsSpent}</Text>
-                </View>
-                <Text style={{ ...fs(12), color: t.textSecondary, marginTop: 6 }}>
-                  {o.receiverName} {o.receiverPhone}
-                </Text>
-                <Text style={{ ...fs(12), color: t.textTertiary, marginTop: 2 }}>{o.receiverAddress}</Text>
-                <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 4 }}>{formatTime(o.createdAt)} 兑换</Text>
-                {o.shipStatus === SHIP_STATUS.SHIPPED && (
-                  <Text style={{ ...fs(11), color: t.success, marginTop: 4 }}>已发货 · 单号 {o.shipTracking}（发货满 7 天自动确认结算）</Text>
-                )}
-                {o.shipStatus === SHIP_STATUS.PENDING && (
-                  shipFor === o.id ? (
-                    <View style={{ marginTop: 8 }}>
-                      <Input style={{ ...inputStyle, fontSize: 15 }} placeholder='物流公司 + 单号' placeholderTextColor={t.textTertiary} value={tracking} onInput={(e: any) => setTracking(e.detail.value)} />
-                      <View style={{ display: 'flex', flexDirection: 'row', marginTop: 8 }}>
-                        <View style={{ flex: 1, borderRadius: 16, paddingTop: 8, paddingBottom: 8, display: 'flex', alignItems: 'center', backgroundColor: t.bgInput }} onClick={() => { setShipFor(null); setTracking('') }}>
-                          <Text style={{ ...fs(13), color: t.textSecondary }}>取消</Text>
-                        </View>
-                        <View style={{ flex: 1, marginLeft: 8, borderRadius: 16, paddingTop: 8, paddingBottom: 8, display: 'flex', alignItems: 'center', backgroundColor: t.primary }} onClick={() => doShip(o)}>
-                          <Text style={{ ...fs(13), color: '#FFFFFF', fontWeight: '600' }}>确认发货</Text>
-                        </View>
-                      </View>
-                    </View>
-                  ) : (
-                    <View style={{ alignSelf: 'flex-end', marginTop: 8, backgroundColor: t.primary, borderRadius: 14, paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6 }} onClick={() => { setShipFor(o.id); setTracking('') }}>
-                      <Text style={{ ...fs(12), color: '#FFFFFF', fontWeight: '600' }}>填写物流发货</Text>
-                    </View>
-                  )
-                )}
-              </View>
-            ))}
-            {orders.length === 0 && (
-              <View style={{ display: 'flex', alignItems: 'center', paddingTop: 16, paddingBottom: 16 }}>
-                <Text style={{ ...fs(12), color: t.textTertiary }}>{orderFilter === SHIP_STATUS.PENDING ? '没有待发货订单' : '没有已发货订单'}</Text>
-              </View>
-            )}
-          </View>
+          {/* v3.2.0 订单管理已独立到「我的订单」页（pages/merchant/orders） */}
 
           <View style={{ height: 40 }} />
         </View>

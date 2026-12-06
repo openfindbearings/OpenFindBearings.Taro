@@ -36,6 +36,15 @@ import { getGridMenuItems, MY_MENU_ROUTES } from './menu'
 // 编译期配置：禁用外层 ScrollView，滚动由 PageLayout 内部统一提供
 definePageConfig({ disableScroll: true })
 
+/** 订单快捷入口（v3.2.0）：主流 App 头像下方一行状态图标，点击带筛选参数进订单页 */
+const ORDER_SHORTCUTS: { key: string; label: string; icon: string; tab: string; filter: string }[] = [
+  { key: 'all', label: '全部订单', icon: 'receipt', tab: 'all', filter: 'all' },
+  { key: 'toship', label: '待发货', icon: 'package', tab: 'exchange', filter: 'toship' },
+  { key: 'shipped', label: '待收货', icon: 'truck', tab: 'exchange', filter: 'shipped' },
+  { key: 'active', label: '已生效', icon: 'award', tab: 'exchange', filter: 'active' },
+  { key: 'aftersale', label: '售后', icon: 'refresh', tab: 'exchange', filter: 'aftersale' }
+]
+
 export default function MyPage() {
   // 改动说明：登录态与用户资料改为订阅 auth store（唯一事实源）。
   // 原实现依赖 useDidShow + 读 storage 的本地 state，登录成功 navigateBack 后
@@ -120,7 +129,12 @@ export default function MyPage() {
   // 改动说明（v2.13.2 漏接线修复）：去兑换原为占位 toast（"商城 P8 未上线"已过时），
   // 权益兑换页 pages/my/redeem 早已上线（v2.14.0 迁至"我的-积分"线），接真实跳转
   const handleRedeem = () => {
-    Taro.navigateTo({ url: '/pages/my/redeem' })
+    Taro.navigateTo({ url: '/pages/my/rights' })
+  }
+
+  /** 订单快捷入口跳转（v3.2.0）：带一级分栏与二级筛选参数 */
+  const goOrders = (tab: string, filter = 'all') => {
+    Taro.navigateTo({ url: `/pages/my/orders?tab=${tab}&filter=${filter}` })
   }
 
   // NavBar 右侧：Bell + Settings。改用声明式 rightIcons 交给 NavBar 内部渲染——
@@ -197,7 +211,7 @@ export default function MyPage() {
                     <Text className='nickname' style={{ ...fs(19), color: '#FFFFFF' }}>{authUser?.nickname || authUser?.userName || '已登录用户'}</Text>
                     {/* v2.8.0 称号系统：佩戴称号金色徽章（昵称旁） */}
                     {equippedTitle && (
-                      <View style={{ marginLeft: 8, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, borderStyle: 'solid', borderWidth: 1, borderColor: '#F59E0B' }}>
+                      <View style={{ marginLeft: 8, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 10, paddingLeft: 8, paddingRight: 8, paddingTop: 2, paddingBottom: 2, borderStyle: 'solid', borderWidth: 1, borderColor: '#F59E0B' }}>
                         <Text style={{ ...fs(11), color: '#FDE68A', fontWeight: '600' }}>{equippedTitle}</Text>
                       </View>
                     )}
@@ -233,29 +247,59 @@ export default function MyPage() {
         </View>
       </LinearGradient>
 
-      {/* 轴承币卡（v1.7.11 改白卡）：原渐变背景上移给头部后，此卡回归普通白卡——
-          负 margin 上浮叠在渐变底部，顶部大圆角。
-          改动说明：文案"轴承币可兑换现金"违反轴承币合规红线（不可兑现），改"兑换精选礼品" */}
-      <View className='member-card-white' style={{ ...cardShadow, backgroundColor: t.bgCard }}>
-        <View className='member-head'>
+      {/* v3.2.0 我的订单快捷区：主流 App 头像下方一行状态图标 */}
+      <View style={{ marginLeft: 16, marginRight: 16, marginTop: -36, backgroundColor: t.bgCard, borderRadius: 16, paddingTop: 14, paddingBottom: 10, ...cardShadow }}>
+        <View style={{ display: 'flex', flexDirection: 'row' }}>
+          {ORDER_SHORTCUTS.map((s) => (
+            <View key={s.key} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }} onClick={() => goOrders(s.tab, s.filter)}>
+              <Icon name={s.icon} size={22} color={t.textPrimary} />
+              <Text style={{ ...fs(11), color: t.textSecondary, marginTop: 5 }}>{s.label}</Text>
+            </View>
+          ))}
+        </View>
+        <View
+          onClick={() => goOrders('all')}
+          style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 14, marginTop: 12, paddingTop: 10, borderStyle: 'solid', borderWidth: 0, borderTopWidth: 1, borderTopColor: t.border }}
+        >
+          <Text style={{ ...fs(13), color: t.textPrimary, fontWeight: '600' }}>我的订单</Text>
+          <View style={{ flex: 1 }} />
+          <Text style={{ ...fs(12), color: t.textTertiary }}>查看全部</Text>
+          <Icon name='chevron-right' size={14} color={t.textTertiary} />
+        </View>
+      </View>
+
+      {/* v3.2.0 资产区：轴承币与我的权益并排（主流钱包/卡券包形态） */}
+      <View style={{ display: 'flex', flexDirection: 'row', marginLeft: 16, marginRight: 16, marginTop: 12 }}>
+        <View style={{ flex: 1, backgroundColor: t.bgCard, borderRadius: 16, paddingLeft: 14, paddingRight: 14, paddingTop: 14, paddingBottom: 14, marginRight: 10 }}>
           <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={{ ...fs(14), color: t.textPrimary, fontWeight: '600' }}>我的轴承币</Text>
-            {/* 改动说明（v2.13.0）：段位彩牌上移至用户信息卡（此处撤除防双份） */}
+            <Text style={{ ...fs(13), color: t.textSecondary }}>我的轴承币</Text>
+            <View style={{ flex: 1 }} />
+            <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }} onClick={handlePointsDetail}>
+              <Text style={{ ...fs(11), color: t.textTertiary }}>明细</Text>
+              <Icon name='chevron_right' size={12} color={t.textTertiary} />
+            </View>
           </View>
-          <View className='member-detail' onClick={handlePointsDetail}>
-            <Text style={{ ...fs(13), color: t.textSecondary }}>收支明细</Text>
-            <Icon name="chevron_right" size={14} color={t.textTertiary} />
+          <Text style={{ ...fs(26), color: t.primary, fontWeight: 'bold', marginTop: 8 }}>{points.balance}</Text>
+          <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+            <View style={{ paddingLeft: 12, paddingRight: 12, paddingTop: 5, paddingBottom: 5, borderRadius: 14, backgroundColor: t.primary }} onClick={handleRedeem}>
+              <Text style={{ ...fs(12), color: '#FFFFFF' }}>去兑换</Text>
+            </View>
           </View>
         </View>
-        <View className='member-main'>
-          {/* v1.7.18：余额保留真数据；签到胶囊撤除（一行摆不下显示不全），赚分动作收进任务中心 */}
-          <Text style={{ ...fs(30), color: t.primary, fontWeight: 'bold' }}>{points.balance}</Text>
-          <Text style={{ ...fs(13), color: t.textSecondary, marginLeft: 6, marginBottom: 4 }}>轴承币</Text>
-        </View>
-        <View className='member-foot'>
-          <Text style={{ ...fs(12), color: t.textTertiary }}>活跃赚轴承币，可兑换精选礼品</Text>
-          <View className='member-redeem' style={{ backgroundColor: t.primary }} onClick={handleRedeem}>
-            <Text style={{ ...fs(13), color: '#FFFFFF', fontWeight: '600' }}>去兑换</Text>
+        <View style={{ flex: 1, backgroundColor: t.bgCard, borderRadius: 16, paddingLeft: 14, paddingRight: 14, paddingTop: 14, paddingBottom: 14 }} onClick={() => Taro.navigateTo({ url: '/pages/my/rights' })}>
+          <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ ...fs(13), color: t.textSecondary }}>我的权益</Text>
+            <View style={{ flex: 1 }} />
+            <Icon name='chevron_right' size={12} color={t.textTertiary} />
+          </View>
+          <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
+            <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: t.primaryLight, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name='award' size={16} color={t.primary} />
+            </View>
+            <View style={{ marginLeft: 8 }}>
+              <Text style={{ ...fs(13), color: t.textPrimary, fontWeight: '600' }}>权益卡</Text>
+              <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 2 }}>置顶卡等</Text>
+            </View>
           </View>
         </View>
       </View>
