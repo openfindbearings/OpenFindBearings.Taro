@@ -209,10 +209,8 @@ export interface MallOfferItem {
   kind: number
   title: string
   coverImage?: string | null
-  priceMode: number
   cashPrice?: number | null
   pointsPrice?: number | null
-  pointsDeductCap?: number | null
   stock?: number | null
 }
 

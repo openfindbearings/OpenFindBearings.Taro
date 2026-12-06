@@ -35,7 +35,6 @@ import { searchBearings, type Bearing } from '../../services/bearing'
 // v2.3.0 商城置顶卡：目录/兑换（花轴承币买曝光，履约=该型号商家列表置顶 N 小时）
 import { getMallItems, redeemMallItem, MALL_CATEGORY, type MallCatalog } from '../../services/mall'
 // 改动说明（v2.10.0 商家金）：支付面板读站点配置的商家金兑换率显示个人代付折算价
-import { getSiteConfig } from '../../services/config-api'
 import { showConfirmDialog } from '../../components/ConfirmDialog'
 
 const PAGE_SIZE = 20
@@ -101,7 +100,6 @@ export default function MerchantManagePage() {
   const fs = useFs()
   // 改动说明 B5：按当前选中商户判定角色（原 merchants[0] 写死首个，多商户切换失效）
   const cur = useMerchantStore((s) => s.merchants.find((m) => m.merchantId === s.currentMerchantId) ?? s.merchants[0] ?? null)
-  const isAdmin = cur?.role === 'MerchantAdmin'
   // 登录态（v1.4.16）：未登录不请求商品列表，避免 401 被吞后显示"暂无商品"
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
 
@@ -278,9 +276,8 @@ export default function MerchantManagePage() {
     if (!sheet || sheet.tapIndex < 0) return
     const picked = pins[sheet.tapIndex]
     const balance = catalog?.balance ?? 0
-    // 开源仅个人轴承币支付；商家金支付由交易服务承接
-    const goldRate = (await getSiteConfig().catch(() => null))?.merchantGoldPayRate ?? 2
-    const cost = picked.price * goldRate
+    // 仅支持个人轴承币支付：置顶成本即权益标价
+    const cost = picked.price
     const affordable = balance >= cost
 
     const ok = await showConfirmDialog({
