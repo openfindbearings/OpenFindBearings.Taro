@@ -27,6 +27,8 @@ export const MY_MENU_ITEMS: MyMenuItem[] = [
   // v1.0.5 评价中心：待评价与已评价合并为一个入口（页内两个页签）
   { key: 'reviews', label: '我的评价', icon: 'star', color: '#F59E0B', desc: '待评价与已提交的评价' },
   { key: 'messages', label: '消息中心', icon: 'bell', color: '#F97316', desc: '系统通知与消息' },
+  // v3.3.0 收货地址：兑换实物礼品的收货信息
+  { key: 'addresses', label: '收货地址', icon: 'map-pin', color: '#0EA5E9', desc: '管理兑换收货地址' },
   { key: 'settings', label: '设置', icon: 'settings', color: '#64748B', desc: '通用设置与隐私' },
 ]
 
@@ -53,6 +55,7 @@ export const MY_MENU_ROUTES: Record<string, string> = {
   achievements: '/pages/my/achievements',
   points: '/pages/my/points',
   messages: '/pages/notifications/index',
+  addresses: '/pages/my/addresses',
   settings: '/pages/my/settings',
 }
 

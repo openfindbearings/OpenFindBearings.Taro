@@ -4,7 +4,7 @@
 // 闭源版预留「预先购买囤积」模式，届时在本页增加购买入口，本页兑换链路保持可用。
 // RN 约束：仅 flex 布局、无 fixed/vh、Text 包裹、lineHeight/fontSize 数值。
 import { useState } from 'react'
-import { View, Text, Input } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
 import Taro, { useDidShow, useRouter } from '@tarojs/taro'
 import Icon from '../../components/Icon'
 import PageLayout from '../../platforms/PageLayout'
@@ -16,6 +16,8 @@ import { useFs } from '../../hooks/useFontScale'
 import { useAuthStore } from '../../stores/auth'
 import { useMerchantStore } from '../../stores/merchant'
 import { getBenefit, redeemMallItem, redeemGift, type MallBenefitDetail } from '../../services/mall'
+// v3.3.0 收货地址簿：兑换实物礼品选择地址
+import { listAddresses, type UserAddress } from '../../services/address'
 import { getMySourcingDemands } from '../../services/sourcing'
 import { getMyBearings } from '../../services/merchant'
 
@@ -45,11 +47,10 @@ export default function BenefitDetailPage() {
   const [targets, setTargets] = useState<PinTarget[]>([])
   const [targetsLoading, setTargetsLoading] = useState(false)
   const [busy, setBusy] = useState(false)
-  // 实物礼品收货信息（服务权益不使用）
-  const user = useAuthStore((s) => s.user)
-  const [gName, setGName] = useState(user?.nickname || '')
-  const [gPhone, setGPhone] = useState(user?.phoneNumber || '')
-  const [gAddr, setGAddr] = useState('')
+  // 实物礼品收货地址（服务权益不使用）：从地址簿选择，兑换传 addressId
+  const [addresses, setAddresses] = useState<UserAddress[]>([])
+  const [pickedAddress, setPickedAddress] = useState<UserAddress | null>(null)
+  const [addrSheet, setAddrSheet] = useState(false)
   const [gBusy, setGBusy] = useState(false)
 
   // v3.2.1 实物礼品与置顶卡区分：kind=2 才是服务权益（置顶卡），kind=1 为实物礼品
@@ -64,6 +65,14 @@ export default function BenefitDetailPage() {
       .then((r) => setBenefit(r || null))
       .catch(() => setBenefit(null))
       .finally(() => setLoading(false))
+    // v3.3.0 地址簿：实物礼品兑换时选择收货地址（默认地址预选）
+    if (isLoggedIn) {
+      void listAddresses().then((list) => {
+        const all = list || []
+        setAddresses(all)
+        setPickedAddress((prev) => prev ?? all.find((a) => a.isDefault) ?? all[0] ?? null)
+      }).catch(() => { /* 静默，兑换时再提示 */ })
+    }
   })
 
   /**
@@ -119,13 +128,15 @@ export default function BenefitDetailPage() {
   /** 实物礼品兑换：收货三件套必填，成功后跳订单页查看物流 */
   const doGiftRedeem = async () => {
     if (!benefit || gBusy) return
-    if (!gName.trim() || !gPhone.trim() || !gAddr.trim()) {
-      Taro.showToast({ title: '收货人、电话、地址都要填哦', icon: 'none' })
+    if (!pickedAddress) {
+      Taro.showToast({ title: '请先选择收货地址', icon: 'none' })
+      setAddrSheet(true)
       return
     }
     setGBusy(true)
     try {
-      const r = await redeemGift(benefit.id, gName.trim(), gPhone.trim(), gAddr.trim(), `gift-${benefit.id}-${Date.now()}`)
+      const r = await redeemGift(benefit.id, pickedAddress.receiverName, pickedAddress.phone,
+        pickedAddress.fullAddress, `gift-${benefit.id}-${Date.now()}`, pickedAddress.id)
       Taro.showToast({ title: `兑换成功 -${r.pointsSpent}`, icon: 'success' })
       setTimeout(() => Taro.navigateTo({ url: '/pages/my/orders' }), 600)
     } catch (e: any) {
@@ -220,30 +231,24 @@ export default function BenefitDetailPage() {
 
               {benefit.kind === 1 ? (
                 <>
-                  {/* 实物礼品：收货三件套（与主流商城兑换一致） */}
-                  <Text style={{ ...fs(13), color: t.textTertiary, marginTop: 12 }}>收货信息</Text>
-                  <Input
-                    style={{ ...fs(14), color: t.textPrimary, backgroundColor: t.bgInput, borderRadius: 10, paddingLeft: 12, paddingRight: 12, paddingTop: 9, paddingBottom: 9, marginTop: 8 }}
-                    placeholder='收货人姓名'
-                    placeholderTextColor={t.textTertiary}
-                    value={gName}
-                    onInput={(e: any) => setGName(e.detail.value)}
-                  />
-                  <Input
-                    style={{ ...fs(14), color: t.textPrimary, backgroundColor: t.bgInput, borderRadius: 10, paddingLeft: 12, paddingRight: 12, paddingTop: 9, paddingBottom: 9, marginTop: 8 }}
-                    type='number'
-                    placeholder='手机号'
-                    placeholderTextColor={t.textTertiary}
-                    value={gPhone}
-                    onInput={(e: any) => setGPhone(e.detail.value)}
-                  />
-                  <Input
-                    style={{ ...fs(14), color: t.textPrimary, backgroundColor: t.bgInput, borderRadius: 10, paddingLeft: 12, paddingRight: 12, paddingTop: 9, paddingBottom: 9, marginTop: 8 }}
-                    placeholder='收货地址'
-                    placeholderTextColor={t.textTertiary}
-                    value={gAddr}
-                    onInput={(e: any) => setGAddr(e.detail.value)}
-                  />
+                  {/* 实物礼品：从地址簿选择收货地址（v3.3.0） */}
+                  <Text style={{ ...fs(13), color: t.textTertiary, marginTop: 12 }}>收货地址</Text>
+                  <View
+                    onClick={() => setAddrSheet(true)}
+                    style={{ marginTop: 8, backgroundColor: t.bgInput, borderRadius: 10, paddingLeft: 12, paddingRight: 12, paddingTop: 10, paddingBottom: 10, display: 'flex', flexDirection: 'row', alignItems: 'center' }}
+                  >
+                    <View style={{ flex: 1 }}>
+                      {pickedAddress ? (
+                        <>
+                          <Text style={{ ...fs(14), color: t.textPrimary }}>{pickedAddress.receiverName}  {pickedAddress.phone}</Text>
+                          <Text numberOfLines={2} style={{ ...fs(12), color: t.textSecondary, marginTop: 3 }}>{pickedAddress.fullAddress}</Text>
+                        </>
+                      ) : (
+                        <Text style={{ ...fs(14), color: t.textTertiary }}>请选择收货地址</Text>
+                      )}
+                    </View>
+                    <Icon name='chevron_right' size={16} color={t.textTertiary} />
+                  </View>
                   <View
                     onClick={() => void doGiftRedeem()}
                     style={{ marginTop: 14, paddingTop: 12, paddingBottom: 12, borderRadius: 22, backgroundColor: t.primary, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
@@ -296,6 +301,44 @@ export default function BenefitDetailPage() {
                 <Icon name='chevron-right' size={16} color={t.textTertiary} />
               </View>
             ))}
+          </View>
+        </OverlaySheet>
+
+        {/* 收货地址选择弹层（v3.3.0）：默认地址预选，底部管理入口 */}
+        <OverlaySheet visible={addrSheet} onClose={() => setAddrSheet(false)}>
+          <View style={{ paddingLeft: 16, paddingRight: 16, paddingTop: 16, paddingBottom: 24 }}>
+            <Text style={{ ...fs(16, true), color: t.textPrimary }}>选择收货地址</Text>
+            {addresses.length === 0 && (
+              <View style={{ paddingTop: 24, paddingBottom: 24, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <Icon name='map-pin' size={40} color={t.border} />
+                <Text style={{ ...fs(14), color: t.textSecondary, marginTop: 10 }}>还没有收货地址</Text>
+              </View>
+            )}
+            {addresses.map((a) => (
+              <View
+                key={a.id}
+                onClick={() => { setPickedAddress(a); setAddrSheet(false) }}
+                style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', paddingTop: 12, paddingBottom: 12, borderStyle: 'solid', borderWidth: 0, borderBottomWidth: 1, borderBottomColor: t.borderLight }}
+              >
+                <View style={{ flex: 1 }}>
+                  <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
+                    <Text style={{ ...fs(15), color: t.textPrimary }}>{a.receiverName}</Text>
+                    <Text style={{ ...fs(12), color: t.textSecondary, marginLeft: 8 }}>{a.phone}</Text>
+                    {a.isDefault && (
+                      <Text style={{ ...fs(10), color: t.primary, marginLeft: 6 }}>默认</Text>
+                    )}
+                  </View>
+                  <Text numberOfLines={2} style={{ ...fs(12), color: t.textSecondary, marginTop: 3 }}>{a.fullAddress}</Text>
+                </View>
+                {pickedAddress?.id === a.id && <Icon name='check' size={18} color={t.primary} />}
+              </View>
+            ))}
+            <View
+              onClick={() => { setAddrSheet(false); Taro.navigateTo({ url: '/pages/my/addresses' }) }}
+              style={{ marginTop: 14, paddingTop: 11, paddingBottom: 11, borderRadius: 20, backgroundColor: t.bgInput, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Text style={{ ...fs(14), color: t.textPrimary }}>管理收货地址</Text>
+            </View>
           </View>
         </OverlaySheet>
 

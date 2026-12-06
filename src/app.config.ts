@@ -39,6 +39,8 @@ export default defineAppConfig({
   'pages/merchant/medals',
     'pages/my/settings',
     'pages/my/all-features',
+    'pages/my/addresses',
+    'pages/my/address-edit',
     'pages/my/favorites',
     'pages/my/followed',
     'pages/my/history',
