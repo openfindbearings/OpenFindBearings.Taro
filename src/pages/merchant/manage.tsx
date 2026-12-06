@@ -774,7 +774,7 @@ export default function MerchantManagePage() {
         </View>
         {guideOpen && (
           <View style={{ marginTop: 8 }}>
-            <Text style={{ ...fs(12), color: t.textSecondary, lineHeight: 18 }}>
+            <Text style={{ ...fs(12), color: t.textSecondary }}>
               在售 = 通过平台审核 + 你点了上架（出售中）。只有出售中的商品会出现在商城和型号详情的“在售商家”里，
               买家能搜到你、给你发寻货邀请；商城只展示已认证商家的出售中商品。
             </Text>
@@ -782,11 +782,11 @@ export default function MerchantManagePage() {
               {GUIDE_STATES.map((g) => (
                 <View key={g.name} style={{ display: 'flex', flexDirection: 'row', marginTop: 6 }}>
                   <Text style={{ ...fs(12), color: t.textPrimary, width: 52 }}>{g.name}</Text>
-                  <Text style={{ ...fs(12), color: t.textTertiary, flex: 1, lineHeight: 17 }}>{g.desc}</Text>
+                  <Text style={{ ...fs(12), color: t.textTertiary, flex: 1 }}>{g.desc}</Text>
                 </View>
               ))}
             </View>
-            <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 8, lineHeight: 16 }}>
+            <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 8 }}>
               注意：修改价格、库存、起订量或备注会重新提交审核，通过前商品会暂时从商城与详情页隐藏。
             </Text>
           </View>
@@ -845,7 +845,7 @@ export default function MerchantManagePage() {
           {/* v1.7.56 新建时先选实拍图，创建成功后自动上传；不选也能提交，商城回退型号主图 */}
           <View style={{ marginTop: 8 }}>
             <Text style={{ ...fs(13), color: t.textSecondary }}>商品实拍图（{pendingImages.length}/3，选填）</Text>
-            <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 2, lineHeight: 16 }}>
+            <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 2 }}>
               拍你手上这批货，买家在商城看到的就是第一张；不传则显示平台型号图
             </Text>
             <View style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
@@ -963,7 +963,7 @@ export default function MerchantManagePage() {
                     {/* v1.7.56 商品实拍图管理：首图决定商城展示；改图/删图/换首图后已上架商品重新送审 */}
                     <View style={{ marginTop: 10, borderStyle: 'solid', borderWidth: 0, borderTopWidth: 1, borderTopColor: t.border, paddingTop: 10 }}>
                       <Text style={{ ...fs(13), color: t.textSecondary }}>商品实拍图（{(item.imageUrls ?? []).length}/3）</Text>
-                      <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 2, lineHeight: 16 }}>
+                      <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 2 }}>
                         买家在商城看到的是第一张；改图、删图或换首图后需重新审核，通过前商城暂不展示
                       </Text>
                       <View style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>

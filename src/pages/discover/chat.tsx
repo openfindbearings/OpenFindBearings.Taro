@@ -137,7 +137,7 @@ export default function SourcingChatPage() {
           {(data?.messages ?? []).map((m) => (
             <View key={m.id} id={`msg-${m.id}`} style={{ display: 'flex', flexDirection: 'row', justifyContent: m.mine ? 'flex-end' : 'flex-start', marginTop: 10 }}>
               <View style={{ maxWidth: '78%', paddingLeft: 12, paddingRight: 12, paddingTop: 8, paddingBottom: 8, borderRadius: 12, backgroundColor: m.mine ? t.primary : t.bgCard }}>
-                <Text style={{ ...fs(14), color: m.mine ? '#FFFFFF' : t.textPrimary, lineHeight: 20 }}>{m.content}</Text>
+                <Text style={{ ...fs(14), color: m.mine ? '#FFFFFF' : t.textPrimary }}>{m.content}</Text>
               </View>
             </View>
           ))}
