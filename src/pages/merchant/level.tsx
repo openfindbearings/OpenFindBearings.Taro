@@ -16,7 +16,6 @@ import LoginGuide from '../../components/LoginGuide'
 import { useAuthStore } from '../../stores/auth'
 import { useMerchantStore } from '../../stores/merchant'
 import { getMerchantGrade, type MerchantGradeDetail } from '../../services/points'
-import { getTreasury, getTreasuryTransactions, treasurySceneText, type TreasuryAccount, type TreasuryTx } from '../../services/gifts'
 import { MERCHANT_GRADE_ICONS, MERCHANT_GRADE_LABELS, getMerchantGradeBand } from '../../utils/level'
 import { formatDate } from '../../utils/format'
 
@@ -36,8 +35,6 @@ export default function MerchantLevelPage() {
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
   const current = useMerchantStore((s) => s.currentMerchant())
   const [detail, setDetail] = useState<MerchantGradeDetail | null>(null)
-  const [treasury, setTreasury] = useState<TreasuryAccount | null>(null)
-  const [txs, setTxs] = useState<TreasuryTx[]>([])
   // 金库接口仅管理员可读；成员看到说明文案而不是空白卡
   const isAdmin = current?.role === 'MerchantAdmin'
 
@@ -45,12 +42,6 @@ export default function MerchantLevelPage() {
     if (!current?.merchantId) return
     void getMerchantGrade(current.merchantId).then(setDetail)
     // 商家金牌片：余额 + 最近 5 条加减流水；失败静默（不影响等级主信息）
-    if (current.role === 'MerchantAdmin') {
-      void getTreasury().then((r) => setTreasury(r || null)).catch(() => { /* 保持空态 */ })
-      void getTreasuryTransactions(1, 5)
-        .then((r) => setTxs(r?.items || []))
-        .catch(() => { /* 保持空态 */ })
-    }
   })
 
   const nav = <NavBar title='商家等级' showBack onBack={() => Taro.navigateBack()} />
@@ -249,51 +240,6 @@ export default function MerchantLevelPage() {
         <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 10 }}>以上加成发给成员本人（个人轴承币与每日免费额度），不进入商家金；掉级先进保级期，只停权益不罚币</Text>
       </View>
 
-      {/* 商家金：等级权益的主要载体，把"加"（升档礼/任务）与"减"（置顶兑换）放在同一张卡 */}
-      <View style={{ backgroundColor: t.bgCard, marginLeft: 12, marginRight: 12, marginTop: 12, borderRadius: 12, padding: 14 }}>
-        <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
-          <Icon name='vault' size={18} color={t.primary} />
-          <Text style={{ ...fs(15), color: t.textPrimary, fontWeight: '600', marginLeft: 8, flex: 1 }}>商家金</Text>
-          {isAdmin && treasury ? (
-            <Text style={{ ...fs(20), color: t.primary, fontWeight: '700' }}>{treasury.balance}</Text>
-          ) : null}
-        </View>
-        {!isAdmin ? (
-          <Text style={{ ...fs(12), color: t.textTertiary, marginTop: 8 }}>商家金仅商户管理员可查看与支配，可直接用于商品置顶。</Text>
-        ) : (
-          <View>
-            <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 6 }}>升档礼、任务奖励入账；兑换置顶等支出扣减。</Text>
-            {txs.length === 0 ? (
-              <Text style={{ ...fs(12), color: t.textTertiary, marginTop: 8 }}>暂无流水</Text>
-            ) : (
-              txs.map((tx, i) => (
-                <View key={i} style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
-                  <Text style={{ ...fs(12), color: t.textSecondary, flex: 1 }}>{treasurySceneText(tx.scene)}</Text>
-                  <Text style={{ ...fs(13), color: tx.direction === 1 ? t.success : t.danger, fontWeight: '600' }}>
-                    {tx.direction === 1 ? '+' : '-'}{tx.amount}
-                  </Text>
-                </View>
-              ))
-            )}
-            <View style={{ display: 'flex', flexDirection: 'row', marginTop: 12 }}>
-              <View
-                style={{ flex: 1, paddingTop: 9, paddingBottom: 9, borderRadius: 8, backgroundColor: t.primary, display: 'flex', alignItems: 'center' }}
-                onClick={() => Taro.navigateTo({ url: '/pages/merchant/manage' })}
-              >
-                <Text style={{ ...fs(13), color: '#FFFFFF', fontWeight: '600' }}>去兑换置顶</Text>
-              </View>
-              <View
-                style={{ flex: 1, marginLeft: 10, paddingTop: 9, paddingBottom: 9, borderRadius: 8, borderStyle: 'solid', borderWidth: 1, borderColor: t.primary, display: 'flex', alignItems: 'center' }}
-                onClick={() => Taro.navigateTo({ url: '/pages/merchant/treasury' })}
-              >
-                <Text style={{ ...fs(13), color: t.primary, fontWeight: '600' }}>全部明细</Text>
-              </View>
-            </View>
-          </View>
-        )}
-      </View>
-
-      {/* 规则入口：积分规则/商家金规则/等级规则共用 rules 页 */}
       <View style={{ backgroundColor: t.bgCard, marginLeft: 12, marginRight: 12, marginTop: 12, borderRadius: 12 }}>
         <View
           style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: 14 }}
