@@ -1,4 +1,4 @@
-﻿// 任务中心页（v1.7.18）：每日签到日期条 + 赚分任务列表
+// 任务中心页（v1.7.18）：每日签到日期条 + 赚分任务列表
 // 设计：签到做成"今天居中、前后各 3 天"的 7 格日期条，一眼看到漏签/已签/未来；
 //       任务列表来自 API /points/tasks（规则+完成态）——daily 任务完成态只看今日流水，
 //       次日自动刷新回未完成；once 任务（注册/入驻）看历史，完成即永久完成。
@@ -74,7 +74,7 @@ export default function TasksPage() {
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
   const [account, setAccount] = useState<PointAccount>({ balance: 0, totalEarned: 0, totalSpent: 0, todayCheckedIn: false, consecutiveDays: 0 })
   const [tasks, setTasks] = useState<PointTask[]>([])
-  // 改动说明（v2.6.0 任务中心拆分）：商家福利/集体任务/实力榜三卡迁至商家管理页
+  // 改动说明（v2.6.0 任务中心拆分）：商家福利与实力榜迁至商家管理页
   // （pages/merchant/home，帮派任务归帮派），本页只留个人任务
   // 已签到日集合（业务日期串，来自流水过滤 daily_checkin，按后端下发偏移换算）
   const [checkedDates, setCheckedDates] = useState<Set<string>>(new Set())

@@ -235,13 +235,10 @@ NOTIFICATION_PREFERENCES: `${API_PREFIX}/notifications/preferences`,
   POINTS_TRANSACTIONS: `${API_PREFIX}/points/transactions`,
   // v1.7.18 任务中心：赚分任务清单（规则+完成态，daily 任务每日自动刷新）
   POINTS_TASKS: `${API_PREFIX}/points/tasks`,
-  // v2.17.0 规则数据源：轴承币/商家金规则页数值下发（代理 BFF /mobile/points/rules，匿名）
+  // v2.17.0 规则数据源：轴承币规则页数值下发（代理 BFF /mobile/points/rules，匿名）
   POINT_RULES: `${API_PREFIX}/points/rules`,
   // v2.5.0 商家经济：商家福利卡（最佳商家等级/buff 清单/升级提示）
   POINTS_MERCHANT_BUFF: `${API_PREFIX}/points/merchant-buff`,
-  // v2.6.0 M3：商家集体任务板 + 商家实力月榜（代理 BFF /mobile/points/merchant-tasks|ranking）
-  POINTS_MERCHANT_TASKS: `${API_PREFIX}/points/merchant-tasks`,
-  POINTS_MERCHANT_RANKING: `${API_PREFIX}/points/merchant-ranking`,
   // v2.13.0 等级玩法：段位阶梯表 + 商家等级详情（代理 BFF /mobile/points/levels|merchant-grade）
   POINTS_LEVELS: `${API_PREFIX}/points/levels`,
   POINTS_MERCHANT_GRADE: `${API_PREFIX}/points/merchant-grade`,
@@ -274,13 +271,6 @@ NOTIFICATION_PREFERENCES: `${API_PREFIX}/notifications/preferences`,
   MY_BENEFITS: `${API_PREFIX}/benefits`,
   // v3.2.1 我的页角标汇总：生效中权益数 / 待发货订单数
   MY_SUMMARY: `${API_PREFIX}/summary`,
-  // v2.4.0 商家经济：礼品兑换/收货 + 商家金库/挂礼/礼品订单
-  MERCHANT_TREASURY: `${API_PREFIX}/merchant/treasury`,
-  MERCHANT_TREASURY_TX: `${API_PREFIX}/merchant/treasury/transactions`,
-  MERCHANT_GIFTS: `${API_PREFIX}/merchant/gifts`,
-  MERCHANT_GIFT_OFFSHELF: (id: string) => `${API_PREFIX}/merchant/gifts/${id}/offshelf`,
-  MERCHANT_GIFT_IMAGE: `${API_PREFIX}/merchant/gifts/image`,
-  MERCHANT_GIFT_ORDERS: `${API_PREFIX}/merchant/gift-orders`,
   MERCHANT_GIFT_ORDER_SHIP: (id: string) => `${API_PREFIX}/merchant/gift-orders/${id}/ship`,
   // v1.7.19 寻货：feed/详情/发布/应答/选定/取消/我的列表（BFF /mobile/sourcing/*）
   SOURCING_DEMANDS: `${API_PREFIX}/sourcing/demands`,

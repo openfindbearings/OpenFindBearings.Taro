@@ -1,4 +1,4 @@
-// 收支明细页（v1.7.17 轴承币底座；v1.7.19 标题由"轴承币明细"改"收支明细"，与商家金流水页同名不同币种）：余额概览 + 收支流水分页（触底加载）
+// 收支明细页（v1.7.17 轴承币底座；v1.7.19 标题由"轴承币明细"改"收支明细"币种）：余额概览 + 收支流水分页（触底加载）
 // 改动说明（v2.12.0 等级玩法）：等级卡升级段位彩牌（色带徽标）+ 升档进度条（距升 X 还差 Y 币与升档礼预告）
 // RN 约束：仅 flex 布局、无 fixed/vh、Text 包裹、lineHeight 数值
 import { useState } from 'react'
@@ -59,7 +59,7 @@ export default function PointsPage() {
         showBack
         onBack={() => Taro.navigateBack()}
         rightSlot={
-          // 改动说明（v2.10.1）：右上角进轴承币规则页（与商家金规则同页双内容）
+          // 改动说明（v2.10.1）：右上角进轴承币规则页
           <View onClick={() => Taro.navigateTo({ url: '/pages/rules/index?kind=points' })}>
             <Text style={{ ...fs(13), color: t.primary }}>轴承币规则</Text>
           </View>
@@ -113,7 +113,7 @@ export default function PointsPage() {
           )}
         </View>
 
-        {/* v2.14.0 商城导购：权益兑换入口（置顶卡/挂礼，轴承币与商家金兑换） */}
+        {/* 权益兑换入口（置顶卡等，轴承币兑换） */}
         <View
           style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', backgroundColor: t.bgCard, marginLeft: 12, marginRight: 12, marginTop: 12, borderRadius: 12, paddingLeft: 16, paddingRight: 16, paddingTop: 13, paddingBottom: 13 }}
           onClick={() => Taro.navigateTo({ url: '/pages/my/rights' })}

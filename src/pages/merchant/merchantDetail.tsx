@@ -191,7 +191,7 @@ export default function MerchantDetailPage() {
 
         {/* v2.6.0 商家勋章园（承 v2.1.0 徽章排升级）：常驻卡——头部"商家勋章园 + 共 N 枚"，
             勋章双环占位排（rare 金环/主题色环，与个人勋章卡同款），
-            底部集体任务累计达成次数（帮派"通关史"信任信号） */}
+            底部履约达成次数（历史信任信号） */}
         <View className='md-card' style={{ backgroundColor: t.bgCard }}>
           <MedalSummary
             title='商家勋章园'
@@ -199,7 +199,7 @@ export default function MerchantDetailPage() {
             total={mAch?.unlockedCount ?? 0}
           />
           {(detail?.completedTaskCount ?? 0) > 0 && (
-            <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 8 }}>集体任务累计达成 {detail?.completedTaskCount} 次</Text>
+            <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 8 }}>履约累计达成 {detail?.completedTaskCount} 次</Text>
           )}
         </View>
 

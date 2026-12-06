@@ -43,9 +43,9 @@ export interface MallItem {
   stock: number
   soldCount: number
   soldOut: boolean
-  /** v2.4.0 挂礼：归属商户名（"来自 XX 商家"） */
+  /** 归属商户名（"来自 XX 商家"） */
   ownerMerchantName?: string | null
-  /** v2.10.0 寻货置顶：置顶对象类型（1=商品·商家金定价 / 2=寻货需求·积分定价） */
+  /** 置顶对象类型（1=商品置顶 / 2=寻货置顶） */
   targetKind?: number
   /** v3.2.1 商品形态（1=实物礼品 / 2=服务权益），实物与置顶卡展示口径不同 */
   kind?: number
@@ -90,10 +90,10 @@ export function getMallItems() {
  * 积分兑换。requestId 为客户端幂等键（同一次确认重复提交只扣一次），
  * 调用方生成一次并复用；失败时 request 层抛出后端 message（积分不足/越权/非在售）
  */
-export function redeemMallItem(itemId: string, targetRef?: string, requestId?: string, useTreasury = false) {
+export function redeemMallItem(itemId: string, targetRef?: string, requestId?: string) {
   return request<MallRedeemResult>(API.MALL_REDEEM, {
     method: 'POST',
-    data: { itemId, targetRef: targetRef || null, requestId: requestId || null, useTreasury }
+    data: { itemId, targetRef: targetRef || null, requestId: requestId || null }
   })
 }
 
@@ -103,7 +103,7 @@ export function getMallOrders(page = 1, pageSize = DEFAULT_PAGE_SIZE) {
 }
 
 
-/** 确认收货（买家）：触发积分结算进商家金库 */
+
 
 // ============ v2.14.0 商城导购：货源流 ============
 

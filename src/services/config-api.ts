@@ -13,8 +13,6 @@ export interface SiteConfig {
   customerService?: string
   /** 媒体源公网 base（末尾无斜杠），拉到后写入运行时覆盖 */
   mediaBaseUrl?: string
-  /** v2.10.0 商家金：商品置顶个人代付汇率（1 商家金=N 积分，缺省 2） */
-  merchantGoldPayRate?: number
   /** v1.0.1 评价系统：总开关（关闭时前端隐藏评价入口与评分展示） */
   reviewEnabled?: boolean
   /** v1.0.1 评价系统：是否允许匿名评价（关闭时隐藏匿名开关） */

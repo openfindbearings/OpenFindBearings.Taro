@@ -63,8 +63,6 @@ export const GRANT_TYPE_LABELS: Record<string, string> = {
   merchant_first_product: '首件商品上架',
   sourcing_publish_bonus: '寻货发布加量',
   sourcing_respond_bonus: '寻货应答加量',
-  // v2.6.0 M3：商家集体任务 Job 达标结算发放
-  merchant_task: '商家集体任务奖励',
   // v2.7.0 G2：每日任务板三件套（签到 + 纠错 + 应答）额外奖励
   daily_combo: '每日任务板三件套',
   // 名词统一（成就/徽章→勋章）：历史流水保留展示（v2.12.0 起勋章纯荣誉不再产币）
@@ -126,8 +124,7 @@ export interface MerchantBuff {
   rank: number
   labels: string[]
   nextHint: string
-  /** v2.12.0 等级玩法：下一档升档礼（商家金，终身一次；最高档 null） */
-  gradeUpBonus?: number | null
+  /** 下一档升档礼（终身一次；最高档为 null） */
   /** v2.12.0 等级玩法：本店保级截止时刻（UTC ISO；仅 merchantId 本店视角返回，掉级倒计时卡数据源） */
   graceUntil?: string | null
 }
@@ -177,7 +174,7 @@ export interface MerchantGradeDetail {
   gradeDisplay: string
   isVerified: boolean
   onSaleCount: number
-  /** v2.18.0 牌级重构：本有效期内的计分成功撮合次数（金库已退出定级，仅保留展示于金库页） */
+  /** v2.18.0 牌级重构：本有效期内的计分成功撮合次数 */
   dealCount: number
   /** 保住当前牌级所需的本期成交次数（普通/铜牌为 0） */
   requiredDeals: number
@@ -225,7 +222,6 @@ export interface MerchantGradeRules {
     name: string
     requiredOnSale: number
     requiredDeals: number
-    upBonus: number
     note: string
   }>
 }
@@ -248,62 +244,3 @@ export async function getMerchantGradeRules(): Promise<MerchantGradeRules | null
   }
 }
 
-/** 商家集体任务项（v2.6.0 M3；period 1 周/2 月，rewardType 1 成员/2 金库，done=本周期已达成） */
-export interface MerchantTask {
-  taskKey: string
-  name: string
-  description: string
-  target: number
-  current: number
-  period: number
-  rewardType: number
-  rewardAmount: number
-  done: boolean
-}
-
-/** 集体任务板响应（对齐 BFF MerchantTasksResponse；散人 tasks 为空） */
-export interface MerchantTasksResult {
-  merchantId?: string | null
-  merchantName?: string | null
-  tasks: MerchantTask[]
-  completedTotal: number
-}
-
-/** 任务板数据（失败返回空清单，不打扰页面）；
- *  v2.6.0 商家主页：传 merchantId 查指定商家（后端校验在职成员），缺省走最佳商户口径 */
-export async function getMerchantTasks(merchantId?: string): Promise<MerchantTasksResult> {
-  try {
-    const url = merchantId ? `${API.POINTS_MERCHANT_TASKS}?merchantId=${merchantId}` : API.POINTS_MERCHANT_TASKS
-    const r = await request<MerchantTasksResult>(url)
-    return r ?? { merchantId: null, merchantName: null, tasks: [], completedTotal: 0 }
-  } catch {
-    return { merchantId: null, merchantName: null, tasks: [], completedTotal: 0 }
-  }
-}
-
-/** 商家实力月榜行（rank=0 表示未进前 100；对齐 BFF MerchantRankItem） */
-export interface MerchantRankItem {
-  rank: number
-  merchantId: string
-  merchantName: string
-  gradeDisplay: string
-  total: number
-}
-
-/** 月榜响应（对齐 BFF MerchantRankingResponse；mine 可能为 null=散人无商家） */
-export interface MerchantRanking {
-  periodKey: string
-  top: MerchantRankItem[]
-  mine?: MerchantRankItem | null
-}
-
-/** 月榜数据（失败返回空榜）；v2.6.0 拆分：传 merchantId 时"我的商家"=该店（商家管理页视角） */
-export async function getMerchantRanking(merchantId?: string): Promise<MerchantRanking> {
-  try {
-    const url = merchantId ? `${API.POINTS_MERCHANT_RANKING}?merchantId=${merchantId}` : API.POINTS_MERCHANT_RANKING
-    const r = await request<MerchantRanking>(url)
-    return r ?? { periodKey: '', top: [], mine: null }
-  } catch {
-    return { periodKey: '', top: [], mine: null }
-  }
-}

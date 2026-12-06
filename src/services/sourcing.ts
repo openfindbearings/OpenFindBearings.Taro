@@ -45,7 +45,7 @@ export interface SourcingResponseDetail {
   merchantId: string
   merchantName?: string | null
   isVerified: boolean
-  /** v1.5.0 证据力 P1：公司名/在售数/集体任务达成（发布人选定的结构化依据） */
+  /** v1.5.0 证据力 P1：公司名/在售数/履约达成（发布人选定的结构化依据） */
   companyName?: string | null
   onSaleCount?: number
   completedTaskCount?: number
