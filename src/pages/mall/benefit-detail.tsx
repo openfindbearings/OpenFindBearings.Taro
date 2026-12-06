@@ -9,6 +9,7 @@ import Taro, { useDidShow, useRouter } from '@tarojs/taro'
 import Icon from '../../components/Icon'
 import PageLayout from '../../platforms/PageLayout'
 import NavBar from '../../components/NavBar'
+import BenefitCover from '../../components/BenefitCover'
 import OverlaySheet from '../../components/OverlaySheet'
 import { useTheme } from '../../hooks/useTheme'
 import { useFs } from '../../hooks/useFontScale'
@@ -29,16 +30,6 @@ interface PinTarget {
   pinned: boolean
 }
 
-/** 权益图标映射（平台内置卡按 key 取图标） */
-function benefitIcon(key: string): string {
-  switch (key) {
-    case 'pin_24h': return 'arrow-up-circle'
-    case 'pin_72h': return 'rocket'
-    case 'demand_pin_24h': return 'pin'
-    case 'demand_pin_72h': return 'rocket'
-    default: return 'gift'
-  }
-}
 
 /** 权益详情页 */
 export default function BenefitDetailPage() {
@@ -149,22 +140,19 @@ export default function BenefitDetailPage() {
 
         {!loading && benefit && (
           <View style={{ marginLeft: 12, marginRight: 12, marginTop: 12 }}>
-            {/* 卡面：图标 + 名称/适用对象 + 时长大字 */}
+            {/* 卡面：底图 + 时长叠字（与商城列表同款组件） */}
             <View style={{ borderRadius: 16, overflow: 'hidden', backgroundColor: t.bgCard }}>
-              <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 16, paddingTop: 20, paddingBottom: 20, backgroundColor: t.primaryLight }}>
-                <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.bgCard, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name={benefitIcon(benefit.key)} size={26} color={t.primary} />
-                </View>
-                <View style={{ flex: 1, marginLeft: 14 }}>
-                  <Text style={{ ...fs(17, true), color: t.textPrimary }}>{benefit.name}</Text>
-                  <Text style={{ ...fs(12), color: t.textSecondary, marginTop: 4 }}>
-                    {(benefit.targetKind ?? 1) === 2 ? '寻货需求置顶' : '商品置顶'} · 服务权益
-                  </Text>
-                </View>
-                <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-end' }}>
-                  <Text style={{ ...fs(34, true), color: t.primary }}>{benefit.durationHours ?? 0}</Text>
-                  <Text style={{ ...fs(13), color: t.primary, marginLeft: 2, marginBottom: 6 }}>小时</Text>
-                </View>
+              <BenefitCover
+                variant={(benefit.targetKind ?? 1) === 2 ? 'demand' : 'product'}
+                badge={String(benefit.durationHours ?? 0)}
+                label={(benefit.targetKind ?? 1) === 2 ? '寻货置顶' : '商品置顶'}
+                height={170}
+              />
+              <View style={{ paddingLeft: 16, paddingRight: 16, paddingTop: 14, paddingBottom: 2 }}>
+                <Text style={{ ...fs(17, true), color: t.textPrimary }}>{benefit.name}</Text>
+                <Text style={{ ...fs(12), color: t.textSecondary, marginTop: 4 }}>
+                  {(benefit.targetKind ?? 1) === 2 ? '寻货需求置顶 · 公开大厅优先展示' : '商品置顶 · 商家列表优先展示'}
+                </Text>
               </View>
 
               {/* 说明 */}

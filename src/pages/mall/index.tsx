@@ -1,4 +1,4 @@
-﻿// 商城页（v3.1.0 统一货架）：顶部全商城搜索 + 货源/权益分栏。
+// 商城页（v3.1.0 统一货架）：顶部全商城搜索 + 货源/权益分栏。
 // 信息架构：商城 Tab = 供给侧货源与权益（对比 首页=工具查询、发现=需求侧寻货）。
 // 搜索：关键词走统一货架 /mobile/mall/offers，结果混合轴承货源、实物商品与服务权益。
 // 货源：BFF /mobile/mall/feed（匿名可访问）；卡片图片与文字区进货源详情，商家行进店铺页。
@@ -12,13 +12,14 @@ import Icon from '../../components/Icon'
 import PageLayout from '../../platforms/PageLayout'
 import NavBar from '../../components/NavBar'
 import CustomTabBar from '../../components/CustomTabBar'
+import BenefitCover from '../../components/BenefitCover'
 import ProductCard from '../../components/ProductCard'
 import { showConfirmDialog } from '../../components/ConfirmDialog'
 import { useAuthStore } from '../../stores/auth'
 import { useTheme } from '../../hooks/useTheme'
 import { useFs } from '../../hooks/useFontScale'
 import { setObject } from '../../utils/storage'
-import { getMallFeed, getMallItems, getMallOffers, type MallFeedItem, type MallFeedParams, type MallItem, type MallOfferItem } from '../../services/mall'
+import { getBenefits, getMallFeed, getMallOffers, type MallFeedItem, type MallFeedParams, type MallItem, type MallOfferItem } from '../../services/mall'
 import { getHome, type HomeRef } from '../../services/home'
 import { openMerchant } from '../../utils/merchantNav'
 
@@ -41,16 +42,6 @@ const SORTS: { key: 'created' | 'price' | 'viewcount'; label: string }[] = [
 /** 尺寸筛选内部状态 */
 interface SizeState { minIn?: number; maxIn?: number; minOut?: number; maxOut?: number; minW?: number; maxW?: number }
 
-/** 权益图标映射（平台内置卡按 key 取图标，商家商品回退 gift） */
-function benefitIcon(key: string): string {
-  switch (key) {
-    case 'pin_24h': return 'arrow-up-circle'
-    case 'pin_72h': return 'rocket'
-    case 'demand_pin_24h': return 'pin'
-    case 'demand_pin_72h': return 'rocket'
-    default: return 'gift'
-  }
-}
 
 /** 商城货源导购页 */
 export default function MallPage() {
@@ -92,8 +83,8 @@ export default function MallPage() {
 
   /** 加载权益目录（服务类与实物），失败静默降级为空 */
   useEffect(() => {
-    getMallItems()
-      .then((r) => setBenefits((r?.items || []).filter((i) => i.category === 1 || i.category === 3)))
+    getBenefits()
+      .then((r) => setBenefits(r || []))
       .catch(() => setBenefits([]))
   }, [])
 
@@ -481,38 +472,33 @@ export default function MallPage() {
                 <Text style={{ ...fs(15), color: t.textSecondary, marginTop: 12 }}>暂无权益</Text>
               </View>
             ) : (
-              benefits.map((b) => (
-                <View
-                  key={b.id}
-                  onClick={() => goBenefit(b.id)}
-                  style={{ backgroundColor: t.bgCard, borderRadius: 14, marginBottom: 12, overflow: 'hidden' }}
-                >
-                  {/* 卡面：图标 + 名称/适用对象 + 时长大字 */}
-                  <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 14, paddingTop: 14, paddingBottom: 14, backgroundColor: t.primaryLight }}>
-                    <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: t.bgCard, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <Icon name={benefitIcon(b.key)} size={22} color={t.primary} />
-                    </View>
-                    <View style={{ flex: 1, marginLeft: 12 }}>
-                      <Text style={{ ...fs(15, true), color: t.textPrimary }}>{b.name}</Text>
-                      <Text style={{ ...fs(12), color: t.textSecondary, marginTop: 3 }}>
-                        {(b.targetKind ?? 1) === 2 ? '寻货需求置顶' : '商品置顶'} · {b.description ? '商家列表优先展示' : ''}
-                      </Text>
-                    </View>
-                    <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-end' }}>
-                      <Text style={{ ...fs(26, true), color: t.primary }}>{b.durationHours ?? 0}</Text>
-                      <Text style={{ ...fs(12), color: t.primary, marginLeft: 2, marginBottom: 4 }}>小时</Text>
-                    </View>
-                  </View>
-                  {/* 卡底：价格 + 去置顶 */}
-                  <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 14, paddingTop: 10, paddingBottom: 10 }}>
-                    <Text style={{ ...fs(15, true), color: t.primary }}>{b.price} 积分</Text>
-                    <View style={{ flex: 1 }} />
-                    <View style={{ paddingLeft: 14, paddingRight: 14, paddingTop: 5, paddingBottom: 5, borderRadius: 14, backgroundColor: t.primary }}>
-                      <Text style={{ ...fs(13), color: '#FFFFFF' }}>去置顶</Text>
+              <View style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                {benefits.map((b) => (
+                  <View
+                    key={b.id}
+                    onClick={() => goBenefit(b.id)}
+                    style={{ width: '48.5%', backgroundColor: t.bgCard, borderRadius: 12, overflow: 'hidden', marginBottom: 10 }}
+                  >
+                    <BenefitCover
+                      variant={(b.targetKind ?? 1) === 2 ? 'demand' : 'product'}
+                      badge={String(b.durationHours ?? 0)}
+                      label={(b.targetKind ?? 1) === 2 ? '寻货置顶' : '商品置顶'}
+                      height={104}
+                    />
+                    <View style={{ paddingLeft: 10, paddingRight: 10, paddingTop: 8, paddingBottom: 10 }}>
+                      <Text numberOfLines={1} style={{ ...fs(14), color: t.textPrimary }}>{b.name}</Text>
+                      <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 3 }}>{(b.targetKind ?? 1) === 2 ? '公开大厅优先展示' : '商家列表优先展示'}</Text>
+                      <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+                        <Text style={{ ...fs(15, true), color: t.primary }}>{b.price} 积分</Text>
+                        <View style={{ flex: 1 }} />
+                        <View style={{ paddingLeft: 10, paddingRight: 10, paddingTop: 4, paddingBottom: 4, borderRadius: 12, backgroundColor: t.primary }}>
+                          <Text style={{ ...fs(12), color: '#FFFFFF' }}>去置顶</Text>
+                        </View>
+                      </View>
                     </View>
                   </View>
-                </View>
-              ))
+                ))}
+              </View>
             )}
             <View
               onClick={() => Taro.navigateTo({ url: '/pages/my/redeem' })}

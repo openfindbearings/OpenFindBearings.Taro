@@ -260,3 +260,8 @@ export interface MallBenefitDetail {
 export function getBenefit(id: string) {
   return request<MallBenefitDetail>(API.MALL_BENEFIT(id), { auth: false })
 }
+
+/** 拉取权益目录（v3.1.0，匿名可读）：服务权益与实物礼品，字段与 MallItem 对齐 */
+export function getBenefits() {
+  return request<MallItem[]>(API.MALL_BENEFITS, { auth: false })
+}
