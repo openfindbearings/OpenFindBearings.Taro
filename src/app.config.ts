@@ -16,6 +16,7 @@ export default defineAppConfig({
     'pages/mall/index',
     // v1.4.26 批次一：商城商品详情（商家 x 商品维度）
     'pages/mall/product',
+    'pages/mall/benefit-detail',
     'pages/merchant/apply',
     'pages/merchant/members',
     'pages/merchant/manage',

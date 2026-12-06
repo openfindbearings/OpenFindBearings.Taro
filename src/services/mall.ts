@@ -215,6 +215,7 @@ export function getMallFeed(params: MallFeedParams) {
 export interface MallOfferItem {
   offerId: string
   sourceType: number
+  sourceId: string
   sellerType: number
   kind: number
   title: string
@@ -227,12 +228,35 @@ export interface MallOfferItem {
 }
 
 /** 拉取统一货架（匿名可读；可按品类/卖家过滤） */
-export function getMallOffers(params: { kind?: number; sellerType?: number; page?: number; pageSize?: number } = {}) {
+export function getMallOffers(params: { kind?: number; sellerType?: number; keyword?: string; page?: number; pageSize?: number } = {}) {
   const qs = buildQuery({
     kind: params.kind,
     sellerType: params.sellerType,
+    keyword: params.keyword,
     page: params.page ?? 1,
     pageSize: params.pageSize ?? 20
   })
   return request<Paged<MallOfferItem>>(`${API.MALL_OFFERS}?${qs}`, { auth: false })
+}
+
+/** 权益详情（v3.0.0，BFF /mobile/mall/benefits/{id}）：服务类商品单条 */
+export interface MallBenefitDetail {
+  id: string
+  key: string
+  name: string
+  description: string
+  icon: string
+  kind: number
+  issuerType: number
+  pointsPrice: number
+  durationHours?: number | null
+  targetKind?: number | null
+  stock: number
+  soldCount: number
+  sellable: boolean
+}
+
+/** 拉取权益详情（匿名可读） */
+export function getBenefit(id: string) {
+  return request<MallBenefitDetail>(API.MALL_BENEFIT(id), { auth: false })
 }
