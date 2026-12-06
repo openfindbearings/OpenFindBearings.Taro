@@ -90,10 +90,10 @@ export function getMallItems() {
  * 积分兑换。requestId 为客户端幂等键（同一次确认重复提交只扣一次），
  * 调用方生成一次并复用；失败时 request 层抛出后端 message（积分不足/越权/非在售）
  */
-export function redeemMallItem(itemId: string, targetRef?: string, requestId?: string, useTreasury = false) {
+export function redeemMallItem(itemId: string, targetRef?: string, requestId?: string) {
   return request<MallRedeemResult>(API.MALL_REDEEM, {
     method: 'POST',
-    data: { itemId, targetRef: targetRef || null, requestId: requestId || null, useTreasury }
+    data: { itemId, targetRef: targetRef || null, requestId: requestId || null }
   })
 }
 
