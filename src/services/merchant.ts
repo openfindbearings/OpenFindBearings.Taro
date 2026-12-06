@@ -65,7 +65,7 @@ export interface MerchantDetail {
   logoUrl?: string | null
   /** v2.6.0 商家主页：当前用户是否该商家在职成员（"进入管理"横幅依据；匿名/非成员=false） */
   isMerchantMember?: boolean
-  /** v2.6.0 商家主页：集体任务累计达成次数（勋章园卡"通关史"） */
+  /** v2.6.0 商家主页：履约累计达成次数（勋章园卡"通关史"） */
   completedTaskCount?: number
   /** v1.7.60 互联网数据展示：互联网来源商家（无账号、未认证，联系方式按公开数据口径展示） */
   isInternetSource?: boolean

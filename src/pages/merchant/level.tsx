@@ -35,7 +35,7 @@ export default function MerchantLevelPage() {
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
   const current = useMerchantStore((s) => s.currentMerchant())
   const [detail, setDetail] = useState<MerchantGradeDetail | null>(null)
-  // 金库接口仅管理员可读；成员看到说明文案而不是空白卡
+
 
   useDidShow(() => {
     if (!current?.merchantId) return

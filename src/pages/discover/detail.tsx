@@ -457,10 +457,10 @@ export default function SourcingDetailPage() {
                   )}
                   <Text style={{ ...fs(12), color: responseColor(r.status, t as unknown as Record<string, string>) }}>{responseStatusText(r.status)}</Text>
                 </View>
-                {/* v1.5.0 证据力 P1：商家实力摘要（在售商品数=现货凭证，集体任务达成=历史履约，公司名） */}
+                {/* v1.5.0 证据力 P1：商家实力摘要（在售商品数=现货凭证，履约达成=历史记录，公司名） */}
                 {(r.companyName || (r.onSaleCount ?? 0) > 0 || (r.completedTaskCount ?? 0) > 0) && (
                   <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 3 }}>
-                    {[r.companyName, (r.onSaleCount ?? 0) > 0 ? `在售 ${r.onSaleCount} 件` : null, (r.completedTaskCount ?? 0) > 0 ? `集体任务达成 ${r.completedTaskCount} 次` : null].filter(Boolean).join(' · ')}
+                    {[r.companyName, (r.onSaleCount ?? 0) > 0 ? `在售 ${r.onSaleCount} 件` : null, (r.completedTaskCount ?? 0) > 0 ? `履约达成 ${r.completedTaskCount} 次` : null].filter(Boolean).join(' · ')}
                   </Text>
                 )}
                 {/* v1.5.0 多行标书：应答型号行（发布人逐行挑依据，引用在售的亮现货凭证） */}
