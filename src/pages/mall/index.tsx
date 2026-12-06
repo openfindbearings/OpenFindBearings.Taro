@@ -471,7 +471,7 @@ export default function MallPage() {
             ) : (
               <View style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
                 {benefits.map((b) => {
-                  const isPin = b.kind === 2
+                  const isPin = (b.kind ?? (b.category === 1 ? 2 : 1)) === 2
                   const isDemandPin = isPin && (b.targetKind ?? 1) === 2
                   return (
                   <View
