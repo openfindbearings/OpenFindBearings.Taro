@@ -148,7 +148,7 @@ export default function BenefitDetailPage() {
   }
 
   return (
-    <PageLayout nav={<NavBar title='权益详情' />}>
+    <PageLayout nav={<NavBar title='权益详情' showBack />}>
       <View>
         {loading && (
           <View style={{ padding: 32, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

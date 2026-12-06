@@ -130,7 +130,7 @@ export default function MyOrdersPage() {
   ].sort((a, b) => (a.at < b.at ? 1 : -1))
 
   return (
-    <PageLayout nav={<NavBar title='我的订单' />}>
+    <PageLayout nav={<NavBar title='我的订单' showBack />}>
       <View>
         {/* 一级分栏 */}
         <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: 12, marginRight: 12, marginTop: 12 }}>
