@@ -79,7 +79,6 @@ export default function MerchantLevelPage() {
     : 0
   // 距下一档（后端只回"下一档缺什么"，前端只渲染，不自推阈值组合）
   const next = detail.nextTier ?? null
-  const nextBonus = detail.rank === 1 ? detail.bonusLv2 : detail.rank === 2 ? detail.bonusLv3 : detail.bonusLv4
   // 本期成交是否达标：requiredDeals 为 0 表示该档无成交要求
   const dealsMet = detail.requiredDeals <= 0 || detail.dealCount >= detail.requiredDeals
   const onSaleMet = detail.onSaleCount >= detail.onSaleMin
@@ -143,7 +142,7 @@ export default function MerchantLevelPage() {
 
         {!detail.isVerified ? (
           <Text style={{ ...fs(12), color: 'rgba(255,255,255,0.9)', marginTop: 14 }}>
-            完成平台证照认证且在售达 {detail.onSaleMin} 件即进入铜牌，首次升档礼 +{detail.bonusLv2} 商家金
+            完成平台证照认证且在售达 {detail.onSaleMin} 件即进入铜牌
           </Text>
         ) : (
           <View>
@@ -162,7 +161,6 @@ export default function MerchantLevelPage() {
                 {next.metOnSale ? '在售已达标' : `在售 ${Math.max(0, next.requiredOnSale - detail.onSaleCount)} 件`}
                 {' · '}
                 {next.metDeals ? '撮合已达标' : `成功撮合 ${Math.max(0, next.requiredDeals - detail.dealCount)} 次`}
-                （升档礼 +{nextBonus} 商家金）
               </Text>
             ) : null}
             {isMax ? (
@@ -194,13 +192,11 @@ export default function MerchantLevelPage() {
         )}
       </View>
 
-      {/* 四档阶梯：档位图标替代数字，升档礼用"升档礼 +N"表述 */}
+      {/* 四档阶梯：档位图标替代数字 */}
       <View style={{ backgroundColor: t.bgCard, marginLeft: 12, marginRight: 12, marginTop: 12, borderRadius: 12, padding: 14 }}>
         <Text style={{ ...fs(15), color: t.textPrimary, fontWeight: '600' }}>牌级阶梯</Text>
         {steps.map((s) => {
           const reached = detail.rank >= s.rank
-          const bonus = s.rank === 2 ? detail.bonusLv2 : s.rank === 3 ? detail.bonusLv3 : s.rank === 4 ? detail.bonusLv4 : 0
-          const claimed = detail.claimedRanks.includes(s.rank)
           return (
             <View key={s.rank} style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
               <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: reached ? getMerchantGradeBand(s.rank).bg : t.primaryLight, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -210,17 +206,9 @@ export default function MerchantLevelPage() {
                 <Text style={{ ...fs(13), color: reached ? t.textPrimary : t.textTertiary, fontWeight: '500' }}>{s.name}</Text>
                 <Text style={{ ...fs(11), color: t.textTertiary }}>{s.cond}</Text>
               </View>
-              {bonus > 0 && (
-                <Text style={{ ...fs(11), color: claimed ? t.textTertiary : t.primary }}>
-                  {claimed ? `升档礼 +${bonus} 已领` : `升档礼 +${bonus}`}
-                </Text>
-              )}
             </View>
           )
         })}
-        <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 10 }}>
-          升档礼为每档终身一次的商家金，首次达到即入金库，掉级后复升不重发。
-        </Text>
       </View>
 
       {/* 权益清单：成员 buff（普通档无加成时给准确文案，避免误以为整档无权益） */}

@@ -127,7 +127,6 @@ export interface MerchantBuff {
   labels: string[]
   nextHint: string
   /** v2.12.0 等级玩法：下一档升档礼（商家金，终身一次；最高档 null） */
-  gradeUpBonus?: number | null
   /** v2.12.0 等级玩法：本店保级截止时刻（UTC ISO；仅 merchantId 本店视角返回，掉级倒计时卡数据源） */
   graceUntil?: string | null
 }
@@ -225,7 +224,6 @@ export interface MerchantGradeRules {
     name: string
     requiredOnSale: number
     requiredDeals: number
-    upBonus: number
     note: string
   }>
 }

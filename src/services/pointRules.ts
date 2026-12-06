@@ -51,30 +51,8 @@ export interface PointRules {
   buffLogin: number
   /** 纠错采纳 buff 最大乘数 */
   buffCorrectionMax: number
-  /** 成员上供比例（%） */
-  tricklePercent: number
-  /** 店铺每日上供入账上限 */
-  trickleDailyCap: number
-  /** 店铺每月上供入账上限 */
-  trickleMonthlyCap: number
-  /** 挂礼结算每月上限 */
-  giftSettleMonthlyCap: number
-  /** 商家升到 Lv2 的升档礼金额 */
-  merchantGradeBonusLv2: number
-  /** 商家升到 Lv3 的升档礼金额 */
-  merchantGradeBonusLv3: number
-  /** 商家升到 Lv4 的升档礼金额 */
-  merchantGradeBonusLv4: number
   /** 商家掉级缓冲天数 */
   merchantGradeGraceDays: number
-  /** 个人代付汇率（1 商家金折算 N 轴承币） */
-  merchantGoldPayRate: number
-  /** 集体任务周奖励金库金额 */
-  merchantTaskWeeklyTreasury: number
-  /** 集体任务成员奖区间下限 */
-  merchantTaskMemberMin: number
-  /** 集体任务成员奖区间上限 */
-  merchantTaskMemberMax: number
 }
 
 /** 拉取规则数据（匿名；失败由调用方 catch 兜底默认值） */
