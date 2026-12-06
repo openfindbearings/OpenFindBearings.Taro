@@ -275,8 +275,6 @@ NOTIFICATION_PREFERENCES: `${API_PREFIX}/notifications/preferences`,
   // v3.2.1 我的页角标汇总：生效中权益数 / 待发货订单数
   MY_SUMMARY: `${API_PREFIX}/summary`,
   // v2.4.0 商家经济：礼品兑换/收货 + 商家金库/挂礼/礼品订单
-  MALL_REDEEM_GIFT: `${API_PREFIX}/mall/redeem-gift`,
-  MALL_CONFIRM_RECEIPT: (id: string) => `${API_PREFIX}/mall/orders/${id}/confirm-receipt`,
   MERCHANT_TREASURY: `${API_PREFIX}/merchant/treasury`,
   MERCHANT_TREASURY_TX: `${API_PREFIX}/merchant/treasury/transactions`,
   MERCHANT_GIFTS: `${API_PREFIX}/merchant/gifts`,

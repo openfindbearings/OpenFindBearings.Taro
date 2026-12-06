@@ -102,21 +102,8 @@ export function getMallOrders(page = 1, pageSize = DEFAULT_PAGE_SIZE) {
   return request<Paged<MallOrder>>(`${API.MALL_ORDERS}?page=${page}&pageSize=${pageSize}`)
 }
 
-/**
- * 实物礼品兑换（v2.4.0 商家经济）：托管扣分 + 收货信息；
- * 失败（自兑排除/月限/积分不足）由 request 层抛出后端 message
- */
-export function redeemGift(itemId: string, receiverName: string, receiverPhone: string, receiverAddress: string, requestId?: string) {
-  return request<MallRedeemResult>(API.MALL_REDEEM_GIFT, {
-    method: 'POST',
-    data: { itemId, receiverName, receiverPhone, receiverAddress, requestId: requestId || null }
-  })
-}
 
 /** 确认收货（买家）：触发积分结算进商家金库 */
-export function confirmReceipt(orderId: string) {
-  return request<{ settled: number }>(API.MALL_CONFIRM_RECEIPT(orderId), { method: 'POST', data: {} })
-}
 
 // ============ v2.14.0 商城导购：货源流 ============
 

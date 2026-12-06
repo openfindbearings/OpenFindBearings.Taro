@@ -12,7 +12,7 @@ import NavBar from '../../components/NavBar'
 import { useTheme } from '../../hooks/useTheme'
 import { useFs } from '../../hooks/useFontScale'
 import { useAuthStore } from '../../stores/auth'
-import { getMallOrders, confirmReceipt, type MallOrder } from '../../services/mall'
+import { getMallOrders, type MallOrder } from '../../services/mall'
 import { getMySourcingDemands, type SourcingMyDemand } from '../../services/sourcing'
 import { formatTime } from '../../utils/format'
 
@@ -137,17 +137,6 @@ export default function MyOrdersPage() {
     ]).finally(() => setLoading(false))
   })
 
-  /** 确认收货（实物礼品，二次确认防误点） */
-  const doConfirm = async (o: MallOrder) => {
-    try {
-      await confirmReceipt(o.id)
-      Taro.showToast({ title: '已确认收货', icon: 'success' })
-      await loadExchange(1, true)
-    } catch (e: any) {
-      Taro.showToast({ title: e?.message || '操作失败', icon: 'none' })
-    }
-  }
-
   /** 合并列表：按创建时间倒序 */
   const merged = [
     ...(level !== 'sourcing' ? orders.filter((o) => exMatches(o, exFilter)).map((o) => ({ type: 'ex' as const, at: o.createdAt, order: o })) : []),
@@ -210,11 +199,6 @@ export default function MyOrdersPage() {
               <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
                 <Text style={{ ...fs(15, true), color: t.primary }}>{row.order.pointsSpent} 积分</Text>
                 <View style={{ flex: 1 }} />
-                {row.order.shipStatus === 2 && (
-                  <View onClick={() => void doConfirm(row.order)} style={{ marginLeft: 8, paddingLeft: 12, paddingRight: 12, paddingTop: 5, paddingBottom: 5, borderRadius: 14, borderStyle: 'solid', borderWidth: 1, borderColor: t.primary }}>
-                    <Text style={{ ...fs(12), color: t.primary }}>确认收货</Text>
-                  </View>
-                )}
               </View>
             </View>
           ) : (
