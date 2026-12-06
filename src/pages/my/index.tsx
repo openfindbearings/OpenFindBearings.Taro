@@ -126,8 +126,8 @@ export default function MyPage() {
     Taro.navigateTo({ url: '/pages/my/points' })
   }
 
-  // 改动说明（v2.13.2 漏接线修复）：去兑换原为占位 toast（"商城 P8 未上线"已过时），
-  // 权益兑换页 pages/my/redeem 早已上线（v2.14.0 迁至"我的-积分"线），接真实跳转
+  // 改动说明（v3.2.0 订单与资产分域）：去兑换改为进「我的权益」卡券包，
+// 旧权益兑换页 pages/my/redeem 已删除，资产入口统一收口
   const handleRedeem = () => {
     Taro.navigateTo({ url: '/pages/my/rights' })
   }
