@@ -36,7 +36,7 @@ export default function BenefitCover({ variant, badge, unit = '小时', label, h
       </View>
       <View style={{ position: 'absolute', right: 12, bottom: 6, display: 'flex', flexDirection: 'row', alignItems: 'flex-end' }}>
         <Text style={{ ...fs(26, true), color: '#FFFFFF' }}>{badge}</Text>
-        <Text style={{ ...fs(11), color: 'rgba(255,255,255,0.85)', marginLeft: 2, marginBottom: 4 }}>{unit}</Text>
+        {unit ? <Text style={{ ...fs(11), color: 'rgba(255,255,255,0.85)', marginLeft: 2, marginBottom: 4 }}>{unit}</Text> : null}
       </View>
     </View>
   )

@@ -52,6 +52,10 @@ export default function BenefitDetailPage() {
   const [gAddr, setGAddr] = useState('')
   const [gBusy, setGBusy] = useState(false)
 
+  // v3.2.1 实物礼品与置顶卡区分：kind=2 才是服务权益（置顶卡），kind=1 为实物礼品
+  const isPin = (benefit?.kind ?? 2) === 2
+  const isDemandPin = isPin && (benefit?.targetKind ?? 1) === 2
+
   // 进页加载：权益不存在或下架时展示空态
   useDidShow(() => {
     if (!id) { setLoading(false); return }
@@ -168,15 +172,16 @@ export default function BenefitDetailPage() {
             {/* 卡面：底图 + 时长叠字（与商城列表同款组件） */}
             <View style={{ borderRadius: 16, overflow: 'hidden', backgroundColor: t.bgCard }}>
               <BenefitCover
-                variant={(benefit.targetKind ?? 1) === 2 ? 'demand' : 'product'}
-                badge={String(benefit.durationHours ?? 0)}
-                label={(benefit.targetKind ?? 1) === 2 ? '寻货置顶' : '商品置顶'}
+                variant={isDemandPin ? 'demand' : 'product'}
+                badge={isPin ? String(benefit.durationHours ?? 0) : ''}
+                unit={isPin ? '小时' : ''}
+                label={isPin ? (isDemandPin ? '寻货置顶' : '商品置顶') : '实物礼品'}
                 height={170}
               />
               <View style={{ paddingLeft: 16, paddingRight: 16, paddingTop: 14, paddingBottom: 2 }}>
                 <Text style={{ ...fs(17, true), color: t.textPrimary }}>{benefit.name}</Text>
                 <Text style={{ ...fs(12), color: t.textSecondary, marginTop: 4 }}>
-                  {(benefit.targetKind ?? 1) === 2 ? '寻货需求置顶 · 公开大厅优先展示' : '商品置顶 · 商家列表优先展示'}
+                  {isPin ? (isDemandPin ? '寻货需求置顶 · 公开大厅优先展示' : '商品置顶 · 商家列表优先展示') : '积分兑换 · 商家发货'}
                 </Text>
               </View>
 
@@ -189,13 +194,15 @@ export default function BenefitDetailPage() {
               {/* 参数行 */}
               <View style={{ paddingLeft: 16, paddingRight: 16, paddingBottom: 14 }}>
                 <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', paddingTop: 8 }}>
-                  <Text style={{ ...fs(13), color: t.textTertiary, width: 72 }}>适用对象</Text>
-                  <Text style={{ ...fs(14), color: t.textPrimary }}>{(benefit.targetKind ?? 1) === 2 ? '我的寻货需求' : '我的在售商品'}</Text>
+                  <Text style={{ ...fs(13), color: t.textTertiary, width: 72 }}>{isPin ? '适用对象' : '发货方式'}</Text>
+                  <Text style={{ ...fs(14), color: t.textPrimary }}>{isPin ? (isDemandPin ? '我的寻货需求' : '我的在售商品') : '商家发货'}</Text>
                 </View>
-                <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', paddingTop: 8 }}>
-                  <Text style={{ ...fs(13), color: t.textTertiary, width: 72 }}>有效期</Text>
-                  <Text style={{ ...fs(14), color: t.textPrimary }}>{benefit.durationHours ?? 0} 小时</Text>
-                </View>
+                {isPin && (
+                  <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', paddingTop: 8 }}>
+                    <Text style={{ ...fs(13), color: t.textTertiary, width: 72 }}>有效期</Text>
+                    <Text style={{ ...fs(14), color: t.textPrimary }}>{benefit.durationHours ?? 0} 小时</Text>
+                  </View>
+                )}
                 <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', paddingTop: 8 }}>
                   <Text style={{ ...fs(13), color: t.textTertiary, width: 72 }}>库存</Text>
                   <Text style={{ ...fs(14), color: t.textPrimary }}>{benefit.stock < 0 ? '不限量' : `${Math.max(benefit.stock - benefit.soldCount, 0)} 件`}</Text>

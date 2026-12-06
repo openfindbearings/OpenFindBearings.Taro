@@ -470,31 +470,36 @@ export default function MallPage() {
               </View>
             ) : (
               <View style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-                {benefits.map((b) => (
+                {benefits.map((b) => {
+                  const isPin = (b.kind ?? (b.category === 1 ? 2 : 1)) === 2
+                  const isDemandPin = isPin && (b.targetKind ?? 1) === 2
+                  return (
                   <View
                     key={b.id}
                     onClick={() => goBenefit(b.id)}
                     style={{ width: '48.5%', backgroundColor: t.bgCard, borderRadius: 12, overflow: 'hidden', marginBottom: 10 }}
                   >
                     <BenefitCover
-                      variant={(b.targetKind ?? 1) === 2 ? 'demand' : 'product'}
-                      badge={String(b.durationHours ?? 0)}
-                      label={(b.targetKind ?? 1) === 2 ? '寻货置顶' : '商品置顶'}
+                      variant={isDemandPin ? 'demand' : 'product'}
+                      badge={isPin ? String(b.durationHours ?? 0) : ''}
+                      unit={isPin ? '小时' : ''}
+                      label={isPin ? (isDemandPin ? '寻货置顶' : '商品置顶') : '实物礼品'}
                       height={104}
                     />
                     <View style={{ paddingLeft: 10, paddingRight: 10, paddingTop: 8, paddingBottom: 10 }}>
                       <Text numberOfLines={1} style={{ ...fs(14), color: t.textPrimary }}>{b.name}</Text>
-                      <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 3 }}>{(b.targetKind ?? 1) === 2 ? '公开大厅优先展示' : '商家列表优先展示'}</Text>
+                      <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 3 }}>{isPin ? (isDemandPin ? '公开大厅优先展示' : '商家列表优先展示') : '积分兑换 · 商家发货'}</Text>
                       <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
                         <Text style={{ ...fs(15, true), color: t.primary }}>{b.price} 积分</Text>
                         <View style={{ flex: 1 }} />
                         <View style={{ paddingLeft: 10, paddingRight: 10, paddingTop: 4, paddingBottom: 4, borderRadius: 12, backgroundColor: t.primary }}>
-                          <Text style={{ ...fs(12), color: '#FFFFFF' }}>去置顶</Text>
+                          <Text style={{ ...fs(12), color: '#FFFFFF' }}>{isPin ? '去置顶' : '去兑换'}</Text>
                         </View>
                       </View>
                     </View>
                   </View>
-                ))}
+                  )
+                })}
               </View>
             )}
             <View

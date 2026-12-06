@@ -32,7 +32,7 @@ export default function ScanPage() {
 
   return (
     <View style={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: t.bgPage }}>
-      <NavBar title="扫一扫" />
+      <NavBar title="扫一扫" showBack />
       <View style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: t.textSecondary }}>正在打开扫一扫…</Text>
       </View>
