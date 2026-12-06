@@ -12,6 +12,9 @@ export interface MyMenuItem {
 
 /** 全部功能条目（含 desc，顺序=全部功能页展示顺序） */
 export const MY_MENU_ITEMS: MyMenuItem[] = [
+  // v3.2.0 我的订单 / 我的权益：交易与资产入口（主流 App 位置：订单在功能之上、权益归资产）
+  { key: 'orders', label: '我的订单', icon: 'receipt', color: '#0EA5E9', desc: '兑换订单与寻货单' },
+  { key: 'rights', label: '我的权益', icon: 'award', color: '#F59E0B', desc: '已购权益卡与卡券' },
   { key: 'favorites', label: '收藏轴承', icon: 'heart', color: '#EF4444', desc: '我收藏的轴承型号' },
   { key: 'followed', label: '关注商家', icon: 'users', color: '#0EA5E9', desc: '我关注的商家' },
   { key: 'history', label: '浏览历史', icon: 'clock', color: '#10B981', desc: '最近浏览记录' },
@@ -38,6 +41,8 @@ export const MY_GRID_ALL_FEATURES: MyMenuItem = { key: 'all_features', label: '�
 
 /** 功能键 → 页面路径（唯一路由表，"全部功能"由调用方单独处理） */
 export const MY_MENU_ROUTES: Record<string, string> = {
+  orders: '/pages/my/orders',
+  rights: '/pages/my/rights',
   favorites: '/pages/my/favorites',
   followed: '/pages/my/followed',
   history: '/pages/my/history',
