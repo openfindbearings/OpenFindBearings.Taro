@@ -101,12 +101,38 @@ export default function MyOrdersPage() {
   const [demands, setDemands] = useState<SourcingMyDemand[]>([])
   const [loading, setLoading] = useState(true)
 
+  // v3.2.1 分页：兑换订单按 20 条滚动加载，寻货一次返回全量
+  const PAGE_SIZE = 20
+  const [exPage, setExPage] = useState(1)
+  const [exHasMore, setExHasMore] = useState(true)
+  const [exLoadingMore, setExLoadingMore] = useState(false)
+
+  /** 拉兑换订单（reset=true 重载首页，false 续页追加） */
+  const loadExchange = async (page: number, reset: boolean) => {
+    if (exLoadingMore) return
+    setExLoadingMore(true)
+    try {
+      const r = await getMallOrders(page, PAGE_SIZE)
+      const items = r?.items || []
+      setOrders((prev) => {
+        const next = reset ? items : [...prev, ...items]
+        setExHasMore(next.length < (r?.totalCount ?? 0))
+        return next
+      })
+      setExPage(page)
+    } catch {
+      if (reset) setOrders([])
+    } finally {
+      setExLoadingMore(false)
+    }
+  }
+
   // 进页加载两类订单
   useDidShow(() => {
     if (!isLoggedIn) { setOrders([]); setDemands([]); setLoading(false); return }
     setLoading(true)
     Promise.all([
-      getMallOrders(1, 50).then((r) => setOrders(r?.items || [])).catch(() => setOrders([])),
+      loadExchange(1, true),
       getMySourcingDemands().then((r) => setDemands(r || [])).catch(() => setDemands([]))
     ]).finally(() => setLoading(false))
   })
@@ -116,8 +142,7 @@ export default function MyOrdersPage() {
     try {
       await confirmReceipt(o.id)
       Taro.showToast({ title: '已确认收货', icon: 'success' })
-      const r = await getMallOrders(1, 50).catch(() => null)
-      if (r) setOrders(r.items || [])
+      await loadExchange(1, true)
     } catch (e: any) {
       Taro.showToast({ title: e?.message || '操作失败', icon: 'none' })
     }
@@ -130,7 +155,7 @@ export default function MyOrdersPage() {
   ].sort((a, b) => (a.at < b.at ? 1 : -1))
 
   return (
-    <PageLayout nav={<NavBar title='我的订单' showBack />}>
+    <PageLayout nav={<NavBar title='我的订单' showBack />} onEndReached={() => { if (level !== 'sourcing' && exHasMore) void loadExchange(exPage + 1, false) }}>
       <View>
         {/* 一级分栏 */}
         <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: 12, marginRight: 12, marginTop: 12 }}>
@@ -142,9 +167,10 @@ export default function MyOrdersPage() {
           ))}
         </View>
 
-        {/* 二级筛选 */}
+        {/* 二级筛选（v3.2.1）：仅兑换/寻货分栏显示，全部栏混合列表不加筛选，避免只过滤一半 */}
+        {level !== 'all' && (
         <View style={{ display: 'flex', flexDirection: 'row', marginLeft: 12, marginRight: 12, marginTop: 12 }}>
-          {level !== 'sourcing' && EX_FILTERS.map((f) => (
+          {level === 'exchange' && EX_FILTERS.map((f) => (
             <View key={f.key} onClick={() => setExFilter(f.key)} style={{ marginRight: 8, paddingLeft: 10, paddingRight: 10, paddingTop: 5, paddingBottom: 5, borderRadius: 14, backgroundColor: exFilter === f.key ? t.primaryLight : t.bgInput }}>
               <Text style={{ ...fs(12), color: exFilter === f.key ? t.primary : t.textSecondary }}>{f.label}</Text>
             </View>
@@ -155,6 +181,7 @@ export default function MyOrdersPage() {
             </View>
           ))}
         </View>
+        )}
 
         {loading && (
           <View style={{ padding: 24, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

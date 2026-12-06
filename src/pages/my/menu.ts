@@ -23,7 +23,7 @@ export const MY_MENU_ITEMS: MyMenuItem[] = [
   { key: 'games', label: '游戏中心', icon: 'puzzle', color: '#0EA5E9', desc: '轴承连连看，玩一局赚币' },
   { key: 'achievements', label: '我的勋章', icon: 'award', color: '#A855F7', desc: '点亮勋章与称号' },
   { key: 'points', label: '收支明细', icon: 'list', color: '#14B8A6', desc: '轴承币收支流水' },
-  { key: 'sourcing', label: '我的寻货', icon: 'compass', color: '#3B82F6', desc: '我发布的寻货需求' },
+  // v3.2.1 寻货入口并入「我的订单」寻货栏，菜单不再单列
   // v1.0.5 评价中心：待评价与已评价合并为一个入口（页内两个页签）
   { key: 'reviews', label: '我的评价', icon: 'star', color: '#F59E0B', desc: '待评价与已提交的评价' },
   { key: 'messages', label: '消息中心', icon: 'bell', color: '#F97316', desc: '系统通知与消息' },
@@ -31,7 +31,7 @@ export const MY_MENU_ITEMS: MyMenuItem[] = [
 ]
 
 /** 我的页四宫格显示顺序（末位"全部功能"由 MY_GRID_ALL_FEATURES 补上）；用户未自定义时的默认组合 */
-export const MY_GRID_KEYS = ['favorites', 'followed', 'history', 'corrections', 'sourcing', 'tasks', 'games']
+export const MY_GRID_KEYS = ['favorites', 'followed', 'history', 'tasks', 'corrections', 'rights', 'reviews']
 
 /** 快捷卡片上限（v1.9.0：第 8 格固定为「全部功能」，其余 7 格可由用户自定义） */
 export const MY_GRID_MAX = 7
@@ -48,7 +48,6 @@ export const MY_MENU_ROUTES: Record<string, string> = {
   history: '/pages/my/history',
   corrections: '/pages/my/corrections',
   tasks: '/pages/my/tasks',
-  sourcing: '/pages/my/sourcing',
   reviews: '/pages/my/reviews',
   games: '/pages/games/index',
   achievements: '/pages/my/achievements',

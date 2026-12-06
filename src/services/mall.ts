@@ -47,6 +47,8 @@ export interface MallItem {
   ownerMerchantName?: string | null
   /** v2.10.0 寻货置顶：置顶对象类型（1=商品·商家金定价 / 2=寻货需求·积分定价） */
   targetKind?: number
+  /** v3.2.1 商品形态（1=实物礼品 / 2=服务权益），实物与置顶卡展示口径不同 */
+  kind?: number
 }
 
 /** 商城目录（含余额，供三态按钮：兑换 / 积分不足去赚） */

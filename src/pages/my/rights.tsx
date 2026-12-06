@@ -26,29 +26,48 @@ export default function MyRightsPage() {
   const [tab, setTab] = useState<1 | 3>(1)
   const [items, setItems] = useState<MyBenefit[]>([])
   const [loading, setLoading] = useState(true)
+  // v3.2.1 分页：权益卡按 20 条滚动加载
+  const PAGE_SIZE = 20
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+
+  /** 拉取权益（reset=true 重载首页，false 续页追加） */
+  const loadBenefits = async (status: 1 | 3, p: number, reset: boolean) => {
+    if (loadingMore) return
+    setLoadingMore(true)
+    try {
+      const r = await getMyBenefits({ status, page: p, pageSize: PAGE_SIZE })
+      const list = r?.items || []
+      setItems((prev) => {
+        const next = reset ? list : [...prev, ...list]
+        setHasMore(next.length < (r?.totalCount ?? 0))
+        return next
+      })
+      setPage(p)
+    } catch {
+      if (reset) setItems([])
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   // 进页与切换分栏加载
   useDidShow(() => {
     if (!isLoggedIn) { setItems([]); setLoading(false); return }
     setLoading(true)
-    getMyBenefits({ status: tab, pageSize: 50 })
-      .then((r) => setItems(r?.items || []))
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false))
+    void loadBenefits(tab, 1, true).finally(() => setLoading(false))
   })
 
   /** 切换分栏后重新拉取 */
   const switchTab = (v: 1 | 3) => {
     setTab(v)
     setLoading(true)
-    getMyBenefits({ status: v, pageSize: 50 })
-      .then((r) => setItems(r?.items || []))
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false))
+    void loadBenefits(v, 1, true).finally(() => setLoading(false))
   }
 
   return (
-    <PageLayout nav={<NavBar title='我的权益' showBack />}>
+    <PageLayout nav={<NavBar title='我的权益' showBack />} onEndReached={() => { if (hasMore) void loadBenefits(tab, page + 1, false) }}>
       <View>
         {/* 分栏：生效中 / 已过期 */}
         <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginLeft: 12, marginRight: 12, marginTop: 12 }}>
