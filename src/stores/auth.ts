@@ -3,6 +3,7 @@ import { request, setTokens, clearTokens, getRefreshToken, getToken } from '../s
 import { getDeviceId } from '../utils/device'
 import { setItem } from '../utils/storage'
 import { API } from '../services/config'
+import { syncPendingPrivacyConsent } from '../services/privacy'
 import { useMerchantStore } from './merchant'
 
 /** 用户信息（对齐 BFF /mobile/profile 返回） */
@@ -77,6 +78,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await setItem('last_login_phone', phone)
       await get().fetchProfile()
       set({ isLoggedIn: true, loading: false })
+      // 登录成功后补记挂起的隐私同意（未登录时点过同意、登录后才同步服务端）
+      void syncPendingPrivacyConsent()
       // 登录后拉取入驻状态（非阻塞，商户页/TabBar 读取）
       void useMerchantStore.getState().fetchApplications()
     } catch (err) {
@@ -104,6 +107,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await setItem('last_login_phone', phone)
       await get().fetchProfile()
       set({ isLoggedIn: true, loading: false })
+      // 登录成功后补记挂起的隐私同意（未登录时点过同意、登录后才同步服务端）
+      void syncPendingPrivacyConsent()
       void useMerchantStore.getState().fetchApplications()
     } catch (err) {
       set({ loading: false })

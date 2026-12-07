@@ -270,6 +270,8 @@ NOTIFICATION_PREFERENCES: `${API_PREFIX}/notifications/preferences`,
   MY_BENEFITS: `${API_PREFIX}/benefits`,
   // v3.2.1 我的页角标汇总：生效中权益数
   MY_SUMMARY: `${API_PREFIX}/summary`,
+  // 合规（v1.0.0）：隐私同意状态，GET 查询 / POST 记录（BFF /mobile/me/privacy-consent）
+  PRIVACY_CONSENT: `${API_PREFIX}/me/privacy-consent`,
   // v1.7.19 寻货：feed/详情/发布/应答/选定/取消/我的列表（BFF /mobile/sourcing/*）
   SOURCING_DEMANDS: `${API_PREFIX}/sourcing/demands`,
   // v1.7.21 额度可见化：发布/应答额度条与按钮三态数据源

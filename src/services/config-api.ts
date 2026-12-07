@@ -17,6 +17,8 @@ export interface SiteConfig {
   reviewEnabled?: boolean
   /** v1.0.1 评价系统：是否允许匿名评价（关闭时隐藏匿名开关） */
   reviewAllowAnonymous?: boolean
+  /** 合规：隐私政策版本号，本地已同意版本不一致时重新弹窗 */
+  privacyPolicyVersion?: string
 }
 
 /** 获取站点配置（公开接口） */
