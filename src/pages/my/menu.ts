@@ -12,9 +12,9 @@ export interface MyMenuItem {
 
 /** 全部功能条目（含 desc，顺序=全部功能页展示顺序） */
 export const MY_MENU_ITEMS: MyMenuItem[] = [
-  // v3.2.0 我的订单 / 我的权益：交易与资产入口（主流 App 位置：订单在功能之上、权益归资产）
-  { key: 'orders', label: '我的订单', icon: 'receipt', color: '#0EA5E9', desc: '兑换订单与寻货单' },
-  { key: 'rights', label: '我的权益', icon: 'award', color: '#F59E0B', desc: '已购权益卡与卡券' },
+  // v3.3.0 权益与寻货分列：权益卡与兑换记录归「我的权益」，寻货是需求不是订单，独立入口
+  { key: 'rights', label: '我的权益', icon: 'award', color: '#F59E0B', desc: '权益卡与兑换记录' },
+  { key: 'sourcing', label: '我的寻货', icon: 'compass', color: '#0EA5E9', desc: '我发布的寻货与应答' },
   { key: 'favorites', label: '收藏轴承', icon: 'heart', color: '#EF4444', desc: '我收藏的轴承型号' },
   { key: 'followed', label: '关注商家', icon: 'users', color: '#0EA5E9', desc: '我关注的商家' },
   { key: 'history', label: '浏览历史', icon: 'clock', color: '#10B981', desc: '最近浏览记录' },
@@ -23,7 +23,6 @@ export const MY_MENU_ITEMS: MyMenuItem[] = [
   { key: 'games', label: '游戏中心', icon: 'puzzle', color: '#0EA5E9', desc: '轴承连连看，玩一局赚币' },
   { key: 'achievements', label: '我的勋章', icon: 'award', color: '#A855F7', desc: '点亮勋章与称号' },
   { key: 'points', label: '收支明细', icon: 'list', color: '#14B8A6', desc: '轴承币收支流水' },
-  // v3.2.1 寻货入口并入「我的订单」寻货栏，菜单不再单列
   // v1.0.5 评价中心：待评价与已评价合并为一个入口（页内两个页签）
   { key: 'reviews', label: '我的评价', icon: 'star', color: '#F59E0B', desc: '待评价与已提交的评价' },
   { key: 'messages', label: '消息中心', icon: 'bell', color: '#F97316', desc: '系统通知与消息' },
@@ -41,8 +40,8 @@ export const MY_GRID_ALL_FEATURES: MyMenuItem = { key: 'all_features', label: '�
 
 /** 功能键 → 页面路径（唯一路由表，"全部功能"由调用方单独处理） */
 export const MY_MENU_ROUTES: Record<string, string> = {
-  orders: '/pages/my/orders',
   rights: '/pages/my/rights',
+  sourcing: '/pages/my/sourcing',
   favorites: '/pages/my/favorites',
   followed: '/pages/my/followed',
   history: '/pages/my/history',
@@ -56,9 +55,10 @@ export const MY_MENU_ROUTES: Record<string, string> = {
   settings: '/pages/my/settings',
 }
 
-/** 旧版快捷卡片键兼容：待评价已并入「我的评价」，映射到 reviews，避免老用户已保存的卡片少一格 */
+/** 旧版快捷卡片键兼容：待评价已并入「我的评价」、订单内容已并入「我的权益」，避免老用户已保存的卡片少一格 */
 const GRID_KEY_ALIASES: Record<string, string> = {
-  pending_reviews: 'reviews'
+  pending_reviews: 'reviews',
+  orders: 'rights'
 }
 
 /** 归一化单个快捷卡片键（旧键 → 新键） */

@@ -145,7 +145,7 @@ export default function MySourcingPage() {
   const shown = items.filter((it) => chip === 'all' || String(it.status) === chip)
 
   return (
-    <PageLayout nav={<NavBar title='我的寻货' onBack={() => Taro.navigateBack()} showBack />} overlay={<ListActionSheet visible={!!sheetFor} title={sheetFor ? `寻 ${sheetFor.partNumber}` : undefined} actions={sheetActions} onClose={() => setSheetFor(null)} />}>
+    <PageLayout nav={<NavBar title='我的寻货' showBack />} overlay={<ListActionSheet visible={!!sheetFor} title={sheetFor ? `寻 ${sheetFor.partNumber}` : undefined} actions={sheetActions} onClose={() => setSheetFor(null)} />}>
       <View>
         {!isLoggedIn && <LoginGuide icon="compass" text="登录后可查看我发布的寻货" />}
         {/* v2.12.0 状态 chips（有数据才出） */}

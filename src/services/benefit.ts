@@ -27,10 +27,9 @@ export function getMyBenefits(params: { status?: number; page?: number; pageSize
   return request<Paged<MyBenefit>>(`${API.MY_BENEFITS}?${qs}`)
 }
 
-/** 我的页角标汇总（v3.2.1）：生效中权益数 + 待发货订单数 */
+/** 我的页角标汇总：生效中权益数 */
 export interface MySummary {
   benefitCount: number
-  pendingShipCount: number
 }
 
 /** 拉取我的页角标汇总（登录态） */

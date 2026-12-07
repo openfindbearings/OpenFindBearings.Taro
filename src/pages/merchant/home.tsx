@@ -251,7 +251,7 @@ export default function MerchantHomePage() {
         {/* 4. 勋章墙 */}
         {medalItems.length > 0 && (
           <View style={{ margin: 16, marginTop: 12 }}>
-            <MedalSummary title='商家勋章' items={medalItems} total={ach?.unlockedCount ?? medalItems.length} />
+            <MedalSummary title='商家勋章' items={medalItems} total={ach?.unlockedCount ?? medalItems.length} onPress={() => Taro.navigateTo({ url: '/pages/merchant/medals' })} />
           </View>
         )}
 

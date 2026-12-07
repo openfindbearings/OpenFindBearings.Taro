@@ -74,11 +74,6 @@ export interface MallOrder {
   remark?: string | null
   createdAt: string
   fulfilledAt?: string | null
-  // v2.4.0 实物礼品物流态（虚拟权益恒 0）
-  shipStatus?: number
-  shipTracking?: string | null
-  shippedAt?: string | null
-  receivedAt?: string | null
 }
 
 /** 拉取商城目录（含当前余额） */
