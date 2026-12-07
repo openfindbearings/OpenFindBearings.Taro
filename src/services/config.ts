@@ -140,7 +140,6 @@ export const API = {
   LOGIN_SMS: `${API_PREFIX}/auth/login-sms`,
   SEND_CODE: `${API_PREFIX}/auth/send-code`,
   LOGOUT: `${API_PREFIX}/auth/logout`,
-  DELETION: `${API_PREFIX}/auth/deletion`,
 
   /** 首页聚合 */
   HOME: `${API_PREFIX}/home`,
@@ -271,7 +270,6 @@ NOTIFICATION_PREFERENCES: `${API_PREFIX}/notifications/preferences`,
   MY_BENEFITS: `${API_PREFIX}/benefits`,
   // v3.2.1 我的页角标汇总：生效中权益数
   MY_SUMMARY: `${API_PREFIX}/summary`,
-  MERCHANT_GIFT_ORDER_SHIP: (id: string) => `${API_PREFIX}/merchant/gift-orders/${id}/ship`,
   // v1.7.19 寻货：feed/详情/发布/应答/选定/取消/我的列表（BFF /mobile/sourcing/*）
   SOURCING_DEMANDS: `${API_PREFIX}/sourcing/demands`,
   // v1.7.21 额度可见化：发布/应答额度条与按钮三态数据源
@@ -313,9 +311,6 @@ NOTIFICATION_PREFERENCES: `${API_PREFIX}/notifications/preferences`,
   MY_GRID_KEYS: `${API_PREFIX}/my-grid-keys`,
   FAVORITES: `${API_PREFIX}/favorites`,
   FOLLOWED: `${API_PREFIX}/followed`,
-  // 改动说明：原 HISTORY=/mobile/history 指向不存在的 BFF 端点（恒 404），
-  // 浏览历史改由下方 /me/history/* 真实端点承载（轴承/商家分列）。
-  HISTORY: `${API_PREFIX}/history`,
 
   /** 个人写操作（BFF /mobile/me/* 代理到 API /api/me/*，透传用户令牌） */
   FAVORITE_TOGGLE: (id: string) => `${API_PREFIX}/me/favorites/${id}`,

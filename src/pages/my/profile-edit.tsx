@@ -1,4 +1,4 @@
-// 个人信息编辑页：昵称/头像/职业/公司/行业。保存经 BFF PUT /mobile/profile（双写 Identity + 业务库），
+// 个人信息编辑页：昵称/头像/职业/公司/行业。保存经 BFF PUT /mobile/me/profile（双写 Identity + 业务库），
 // 成功后 store 重拉 profile，全站昵称/资料即时更新。手机号为登录账号不可改（Identity 无自助换绑端点）。
 import { useState } from 'react'
 import { View, Text, Input, Image } from '@tarojs/components'
