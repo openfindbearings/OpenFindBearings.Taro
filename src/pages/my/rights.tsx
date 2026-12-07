@@ -2,7 +2,7 @@
 // 权益卡：已购权益卡（置顶卡等），分「生效中 / 已过期」，状态由服务端按 EndAt 惰性判定。
 // 兑换记录：积分兑换服务权益的记录（即时生效，无物流）。
 // 原则：有物流履约的实物交易订单归「我的订单」（交易服务），不在本页出现。
-// 数据：权益卡走 BFF /mobile/me/benefits（UserBenefits），兑换记录走 BFF /mobile/mall/orders。
+// 数据：权益卡走 BFF /mobile/benefits（UserBenefits），兑换记录走 BFF /mobile/mall/orders。
 // RN 约束：仅 flex 布局、无 fixed/vh、Text 包裹、lineHeight/fontSize 数值。
 import { useState } from 'react'
 import { View, Text } from '@tarojs/components'

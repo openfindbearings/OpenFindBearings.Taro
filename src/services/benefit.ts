@@ -1,4 +1,4 @@
-// 我的权益服务（v3.1.0）：已购权益卡列表（置顶卡等），走 BFF /mobile/me/benefits。
+// 我的权益服务（v3.1.0）：已购权益卡列表（置顶卡等），走 BFF /mobile/benefits。
 // 状态：0=未使用 / 1=生效中 / 3=已过期（服务端按 EndAt 惰性判定）。
 import { request } from './request'
 import { API, buildQuery } from './config'
