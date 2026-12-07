@@ -253,7 +253,7 @@ NOTIFICATION_PREFERENCES: `${API_PREFIX}/notifications/preferences`,
   // v2.8.0 称号系统：我的称号列表/佩戴（代理 BFF /mobile/achievements/titles|title）
   ACHIEVEMENTS_TITLES: `${API_PREFIX}/achievements/titles`,
   ACHIEVEMENTS_TITLE: `${API_PREFIX}/achievements/title`,
-  // v2.3.0 商城虚拟权益：目录/兑换/我的订单，走 BFF /mobile/mall/*
+  // v2.3.0 商城虚拟权益：目录/兑换/兑换记录，走 BFF /mobile/mall/*
   MALL_ITEMS: `${API_PREFIX}/mall/items`,
   MALL_REDEEM: `${API_PREFIX}/mall/redeem`,
   MALL_ORDERS: `${API_PREFIX}/mall/orders`,
@@ -269,7 +269,7 @@ NOTIFICATION_PREFERENCES: `${API_PREFIX}/notifications/preferences`,
   MALL_BENEFITS: `${API_PREFIX}/mall/benefits`,
   // v3.1.0 我的权益：已购权益卡（登录）
   MY_BENEFITS: `${API_PREFIX}/benefits`,
-  // v3.2.1 我的页角标汇总：生效中权益数 / 待发货订单数
+  // v3.2.1 我的页角标汇总：生效中权益数
   MY_SUMMARY: `${API_PREFIX}/summary`,
   MERCHANT_GIFT_ORDER_SHIP: (id: string) => `${API_PREFIX}/merchant/gift-orders/${id}/ship`,
   // v1.7.19 寻货：feed/详情/发布/应答/选定/取消/我的列表（BFF /mobile/sourcing/*）
