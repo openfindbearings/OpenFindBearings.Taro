@@ -42,6 +42,13 @@ export default function MerchantReviewsPage() {
   const [replyText, setReplyText] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
+  /** 高频标签（基于已加载评价聚合，取前 5；分页加载后随列表更新） */
+  const topTags = (() => {
+    const counts = new Map<string, number>()
+    items.forEach((r) => (r.tags || []).forEach((tag) => counts.set(tag, (counts.get(tag) ?? 0) + 1)))
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
+  })()
+
   /** 拉取评价（reset=true 重载首页，false 续页追加） */
   const load = (targetPage: number, append: boolean) => {
     if (!merchantId || loading) return
@@ -133,6 +140,17 @@ export default function MerchantReviewsPage() {
     >
       <ScrollView scrollY style={{ flex: 1 }} onScrollToLower={handleLoadMore}>
         <View style={{ padding: 12 }}>
+          {/* 高频标签：基于已加载评价聚合，帮助快速了解口碑关键词 */}
+          {topTags.length > 0 ? (
+            <View style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
+              {topTags.map(([tag, count]) => (
+                <View key={tag} style={{ marginRight: 8, marginBottom: 6, paddingLeft: 10, paddingRight: 10, paddingTop: 4, paddingBottom: 4, borderRadius: 12, backgroundColor: t.primaryLight }}>
+                  <Text style={{ ...fs(11), color: t.primary }}>{tag} {count}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
           {items.length === 0 && !loading ? (
             <Text style={{ ...fs(13), color: t.textTertiary }}>{mine ? '还没有收到评价。' : '暂无已发布的评价。'}</Text>
           ) : null}

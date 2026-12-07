@@ -27,6 +27,7 @@ import NavBar from '../../components/NavBar'
 
 import { isAutoUpdateEnabled, setAutoUpdateEnabled } from '../../services/update'
 import { deactivateAccount } from '../../services/user'
+import { getAppPreferences, saveAppPreferences } from '../../services/user'
 import { vibrateTap } from '../../utils/haptics'
 import { getAppVersion } from '../../utils/version'
 // 改动说明（v1.7.24 客服电话接线）：热线号码从硬编码占位改为站点配置 Site.CustomerService
@@ -98,6 +99,19 @@ export default function SettingsPage() {
       }
     }).catch(() => { /* 默认值 */ })
     // v1.7.6：启动自动检查开关（设备级本地设置）
+    // v1.0.0 应用偏好进库：已登录时以服务端为准合并首页模式与推送订阅（跨设备一致）
+    if (isLoggedIn) {
+      getAppPreferences().then((r) => {
+        if (!r) return
+        const patch: Partial<AppSettings> = {}
+        if (r.homeMode === 'normal' || r.homeMode === 'simple' || r.homeMode === 'smart') patch.homeMode = r.homeMode
+        if (typeof r.pushEnabled === 'boolean') patch.pushEnabled = r.pushEnabled
+        if (Object.keys(patch).length === 0) return
+        const next = { ...settings, ...patch }
+        setObject(SETTINGS_KEY, next)
+        setSettings(next)
+      }).catch(() => { /* 拉取失败保留本地设置 */ })
+    }
     isAutoUpdateEnabled().then(setAutoUpdate).catch(() => { /* 默认开 */ })
     // 改动说明（v1.7.24）：启动缓存没拉到客服号时进页兜底再拉一次（Admin 配置即时生效路径）
     if (!hotline) {
@@ -110,6 +124,13 @@ export default function SettingsPage() {
     const next = { ...settings, ...updates }
     setObject(SETTINGS_KEY, next)
     setSettings(next)
+    // v1.0.0 应用偏好进库：登录态下把首页模式/推送订阅同步到服务端（失败保留本地）
+    if (isLoggedIn && ('homeMode' in updates || 'pushEnabled' in updates)) {
+      void saveAppPreferences({
+        homeMode: 'homeMode' in updates ? String(updates.homeMode) : undefined,
+        pushEnabled: 'pushEnabled' in updates ? updates.pushEnabled : undefined
+      }).catch(() => { /* 同步失败不阻断本地保存 */ })
+    }
   }
 
   // 深色模式三选：浅色 / 深色 / 跟随系统，选后全站 useTheme 即时切换（方案①深色尊重主题色）

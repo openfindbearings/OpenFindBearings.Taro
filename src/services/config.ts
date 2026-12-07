@@ -274,6 +274,8 @@ NOTIFICATION_PREFERENCES: `${API_PREFIX}/notifications/preferences`,
   MY_SUMMARY: `${API_PREFIX}/summary`,
   // 合规（v1.0.0）：隐私同意状态，GET 查询 / POST 记录（BFF /mobile/privacy-consent，ProfileEndpoints 挂 /mobile 根组）
   PRIVACY_CONSENT: `${API_PREFIX}/privacy-consent`,
+  // v1.0.0 应用偏好：首页模式与推送订阅跨设备同步（BFF /mobile/preferences）
+  APP_PREFERENCES: `${API_PREFIX}/preferences`,
   // v1.7.19 寻货：feed/详情/发布/应答/选定/取消/我的列表（BFF /mobile/sourcing/*）
   SOURCING_DEMANDS: `${API_PREFIX}/sourcing/demands`,
   // v1.7.21 额度可见化：发布/应答额度条与按钮三态数据源

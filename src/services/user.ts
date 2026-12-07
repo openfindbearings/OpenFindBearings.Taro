@@ -147,6 +147,22 @@ export function takePendingChangePasswordCode() {
  * 其余成员关系清理、待确认邀请作废、通知清空、Identity 禁用与全设备令牌吊销；
  * 成功后本地仍需 logout 清缓存。30 天冷静期后数据匿名化。
  */
+/** 应用偏好（首页模式与推送订阅，登录态） */
+export interface AppPreferences {
+  homeMode?: string | null
+  pushEnabled?: boolean | null
+}
+
+/** 读取应用偏好：未设置返回 null，客户端按本地或默认值处理 */
+export function getAppPreferences() {
+  return request<AppPreferences>(API.APP_PREFERENCES)
+}
+
+/** 保存应用偏好：只更新传入字段 */
+export function saveAppPreferences(body: { homeMode?: string; pushEnabled?: boolean }) {
+  return request<AppPreferences>(API.APP_PREFERENCES, { method: 'PUT', data: body })
+}
+
 export async function deactivateAccount() {
   return request<OpResult>(API.ACCOUNT_DEACTIVATE, { method: 'POST' })
 }
