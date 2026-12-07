@@ -159,6 +159,8 @@ export const API = {
   MERCHANT_BEARINGS: (id: string) => `${API_PREFIX}/merchants/${id}/bearings`,
   // v1.0.0 评价系统：商家评价列表 / 提交 / 待评价 / 我的评价 / 举报
   MERCHANT_REVIEWS: (id: string) => `${API_PREFIX}/merchants/${id}/reviews`,
+  // v1.0.0 评价回复：商家回复本商户收到的评价（透传 X-Merchant-Id）
+  MERCHANT_REVIEW_REPLY: (id: string) => `${API_PREFIX}/merchant/reviews/${id}/reply`,
   SOURCING_DEMAND_REVIEW: (id: string) => `${API_PREFIX}/sourcing/demands/${id}/reviews`,
   MY_PENDING_REVIEWS: `${API_PREFIX}/me/pending-reviews`,
   MY_REVIEWS: `${API_PREFIX}/me/reviews`,
@@ -270,8 +272,8 @@ NOTIFICATION_PREFERENCES: `${API_PREFIX}/notifications/preferences`,
   MY_BENEFITS: `${API_PREFIX}/benefits`,
   // v3.2.1 我的页角标汇总：生效中权益数
   MY_SUMMARY: `${API_PREFIX}/summary`,
-  // 合规（v1.0.0）：隐私同意状态，GET 查询 / POST 记录（BFF /mobile/me/privacy-consent）
-  PRIVACY_CONSENT: `${API_PREFIX}/me/privacy-consent`,
+  // 合规（v1.0.0）：隐私同意状态，GET 查询 / POST 记录（BFF /mobile/privacy-consent，ProfileEndpoints 挂 /mobile 根组）
+  PRIVACY_CONSENT: `${API_PREFIX}/privacy-consent`,
   // v1.7.19 寻货：feed/详情/发布/应答/选定/取消/我的列表（BFF /mobile/sourcing/*）
   SOURCING_DEMANDS: `${API_PREFIX}/sourcing/demands`,
   // v1.7.21 额度可见化：发布/应答额度条与按钮三态数据源

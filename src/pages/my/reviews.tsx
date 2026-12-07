@@ -46,6 +46,10 @@ interface MyReviewItem {
   rejectReason?: string | null
   publishedAt?: string | null
   createdAt: string
+  /** 商家回复正文（v1.0.0 评价回复，无回复为 null） */
+  merchantReply?: string | null
+  /** 商家回复时间（UTC） */
+  merchantRepliedAt?: string | null
 }
 
 /** 我的评价页（待评价 + 已评价） */
@@ -220,6 +224,12 @@ export default function MyReviewsPage() {
                         ) : null}
                         {it.content ? (
                           <Text style={{ ...fs(13), color: t.textSecondary, marginTop: 6 }}>{it.content}</Text>
+                        ) : null}
+                        {it.merchantReply ? (
+                          <View style={{ marginTop: 6, paddingLeft: 10, paddingRight: 10, paddingTop: 8, paddingBottom: 8, borderRadius: 8, backgroundColor: t.bgPage }}>
+                            <Text style={{ ...fs(12, true), color: t.textSecondary }}>商家回复</Text>
+                            <Text style={{ ...fs(12), color: t.textSecondary, marginTop: 4 }}>{it.merchantReply}</Text>
+                          </View>
                         ) : null}
                         {it.status === 3 && it.rejectReason ? (
                           <Text style={{ ...fs(12), color: '#EF4444', marginTop: 6 }}>驳回原因：{it.rejectReason}</Text>

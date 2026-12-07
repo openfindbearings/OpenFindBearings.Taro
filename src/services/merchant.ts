@@ -282,6 +282,10 @@ export interface MerchantReviewItem {
   reviewerDisplayName: string
   publishedAt?: string | null
   createdAt: string
+  /** 商家回复正文（无回复为 null，公开显示） */
+  merchantReply?: string | null
+  /** 商家回复时间（UTC） */
+  merchantRepliedAt?: string | null
 }
 
 /**
@@ -291,6 +295,16 @@ export function getMerchantReviews(id: string, page = 1, pageSize = 10) {
   return request<{ items: MerchantReviewItem[]; total: number }>(
     `${API.MERCHANT_REVIEWS(id)}?page=${page}&pageSize=${pageSize}`,
     { auth: false }
+  )
+}
+
+/**
+ * 商家回复评价（v1.0.0 评价回复）：仅评价所属商户在职成员可回复，回复公开显示。
+ */
+export function replyReview(id: string, content: string) {
+  return request<{ reviewId: string; merchantReply: string; merchantRepliedAt?: string | null }>(
+    API.MERCHANT_REVIEW_REPLY(id),
+    { method: 'POST', data: { content } }
   )
 }
 

@@ -324,6 +324,11 @@ export default function MerchantDetailPage() {
                 <View className='md-v' style={{ flex: 1 }}>
                   <Text style={{ ...fs(13), color: t.textPrimary }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</Text>
                   {r.content ? <Text style={{ ...fs(13), color: t.textSecondary, marginTop: 2 }}>{r.content}</Text> : null}
+                  {r.merchantReply ? (
+                    <View style={{ marginTop: 4, paddingLeft: 8, paddingRight: 8, paddingTop: 6, paddingBottom: 6, borderRadius: 6, backgroundColor: t.bgPage }}>
+                      <Text style={{ ...fs(11), color: t.textTertiary }}>商家回复：{r.merchantReply}</Text>
+                    </View>
+                  ) : null}
                   {r.tags?.length ? <Text style={{ ...fs(12), color: t.textTertiary, marginTop: 2 }}>{r.tags.join(' · ')}</Text> : null}
                   {isLoggedIn ? (
                     <Text style={{ ...fs(11), color: t.textTertiary, marginTop: 4 }} onClick={() => setReporting(r)}>举报</Text>
