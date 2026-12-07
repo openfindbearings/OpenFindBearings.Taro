@@ -27,7 +27,7 @@ import { getPointAccount, type PointAccount } from '../../services/points'
 import { getLevelBand } from '../../utils/level'
 // v2.1.0 成就子系统：个人徽章排（我的页轴承币卡下方横向徽章条）
 import { getMyAchievements, getMyTitles, type AchievementWall } from '../../services/achievements'
-// v3.2.1 我的页角标：生效中权益数 / 待发货订单数
+// v3.2.1 我的页角标：生效中权益数
 import { getMySummary } from '../../services/benefit'
 import './index.scss'
 // 改动说明（v2.13.2 菜单收敛）：四宫格与路由改由共享 ./menu 提供，消除与"全部功能"页的分叉
@@ -66,8 +66,9 @@ export default function MyPage() {
     .slice(0, 12)
   // v2.8.0 称号系统：当前佩戴称号（昵称旁金色徽章）
   const [equippedTitle, setEquippedTitle] = useState<string | null>(null)
-  // v3.2.1 我的页角标：生效中权益数 / 待发货订单数
-  const [summary, setSummary] = useState<{ benefitCount: number; pendingShipCount: number }>({ benefitCount: 0, pendingShipCount: 0 })
+
+  // 我的页角标：生效中权益数
+  const [summary, setSummary] = useState<{ benefitCount: number }>({ benefitCount: 0 })
 
   useDidShow(() => {
     // 每次显示时拉一次资料，保证登录成功 navigateBack 后昵称/手机/头像立即刷新
@@ -82,9 +83,9 @@ export default function MyPage() {
     // v2.8.0 称号系统：佩戴称号随页刷新
     if (isLoggedIn) void getMyTitles().then((r) => setEquippedTitle(r?.equippedTitle || null)).catch(() => setEquippedTitle(null))
     else setEquippedTitle(null)
-    // v3.2.1 权益/待发货角标随页刷新（未登录清零）
-    if (isLoggedIn) void getMySummary().then((r) => setSummary({ benefitCount: r?.benefitCount ?? 0, pendingShipCount: r?.pendingShipCount ?? 0 })).catch(() => setSummary({ benefitCount: 0, pendingShipCount: 0 }))
-    else setSummary({ benefitCount: 0, pendingShipCount: 0 })
+    // v3.2.1 权益角标随页刷新（未登录清零）
+    if (isLoggedIn) void getMySummary().then((r) => setSummary({ benefitCount: r?.benefitCount ?? 0 })).catch(() => setSummary({ benefitCount: 0 }))
+    else setSummary({ benefitCount: 0 })
   })
 
   const handleMenuClick = (key: string) => {
