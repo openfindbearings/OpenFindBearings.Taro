@@ -7,7 +7,7 @@
 //   改为 requestAnimationFrame 推进一个连续的浮动页码 pos，样式全部由 pos 现算，
 //   不依赖 Animated / reanimated / pager-view，纯 JS，无需重编 APK。
 import { useEffect, useRef, useState } from 'react'
-import { PanResponder } from 'react-native'
+import { PanResponder, View as RNView } from 'react-native'
 import { View } from '@tarojs/components'
 import { useTheme } from '../../hooks/useTheme'
 import { useFs } from '../../hooks/useFontScale'
@@ -96,9 +96,10 @@ export default function MedalGallery({ pages, avatarUrl, avatarIcon, name, subti
       </View>
 
       {/* 2. 图鉴区：整页位移，overflow hidden 裁掉相邻页 */}
-      <View
+      {/* 改动说明（2026-12-08）：手势层必须用 react-native 的 View——Taro 的 View 不转发
+          panHandlers（onStartShouldSetResponder 等 RN 专属 props），挂在 Taro View 上左右滑永远不触发 */}
+      <RNView
         style={{ backgroundColor: t.bgCard, marginLeft: 12, marginRight: 12, marginTop: 12, borderRadius: 16, paddingTop: 14, overflow: 'hidden' }}
-
         {...pan.current.panHandlers}
       >
         {/* RN 只能渲染当前页：Taro 在 RN 下会把样式数值按设计稿缩放，按像素整页位移无法与百分比布局对齐，
@@ -114,7 +115,7 @@ export default function MedalGallery({ pages, avatarUrl, avatarIcon, name, subti
             ))}
           </View>
         )}
-      </View>
+      </RNView>
 
       {footer}
 
