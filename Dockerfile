@@ -18,7 +18,10 @@ RUN pnpm run build:h5
 
 FROM nginx:alpine
 RUN rm /etc/nginx/conf.d/default.conf
-COPY nginx.conf /etc/nginx/conf.d/
+# 改动说明：nginx.conf.template 放入官方模板目录，容器启动时由镜像自带的
+# 20-envsubst-on-templates.sh 用环境变量替换 ${BFF_SERVICE} 生成 conf.d 配置，
+# 从而不把 BFF 服务名烤进镜像（开源/闭源/自部署各自注入）。
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=builder /app/dist /usr/share/nginx/html
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

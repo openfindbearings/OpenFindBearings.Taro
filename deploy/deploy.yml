@@ -19,6 +19,10 @@ spec:
       containers:
       - name: openfindbearings-taro
         image: ghcr.io/openfindbearings/openfindbearings-taro:latest
+        # nginx 启动时用该变量替换模板里的 ${BFF_SERVICE}（改成你部署的 BFF Service 名）
+        env:
+        - name: BFF_SERVICE
+          value: <your-bff-service>
         ports:
         - containerPort: 80
         resources:
