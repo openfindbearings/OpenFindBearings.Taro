@@ -33,6 +33,11 @@ export default function MedalGallery({ pages, avatarUrl, avatarIcon, name, subti
   const [openItem, setOpenItem] = useState<AchievementItem | null>(null)
 
   const max = Math.max(0, pages.length - 1)
+  // 改动说明（2026-12-08）：PanResponder 只创建一次（下方 if (!pan.current)），闭包会捕获
+  // 首帧的 max；pages 异步到齐后 max 变大，手势却仍用旧值，表现为滑到第二页就卡住
+  // （只在前两页来回切）。用 ref 每次渲染更新最新 max，release 时读它。
+  const maxRef = useRef(max)
+  maxRef.current = max
 
   // 页码变化时用 rAF 缓动：easeOutCubic，约 280ms 停到目标页
   useEffect(() => {
@@ -74,7 +79,7 @@ export default function MedalGallery({ pages, avatarUrl, avatarIcon, name, subti
       onPanResponderTerminationRequest: () => false,
       onPanResponderRelease: (_e, g) => {
         if (Math.abs(g.dx) < SWIPE_THRESHOLD) return
-        setIndex((prev) => Math.min(max, Math.max(0, prev + (g.dx < 0 ? 1 : -1))))
+        setIndex((prev) => Math.min(maxRef.current, Math.max(0, prev + (g.dx < 0 ? 1 : -1))))
       },
     })
   }
