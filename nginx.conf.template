@@ -12,14 +12,14 @@ server {
     gzip_types text/plain text/css application/json application/javascript text/xml;
     gzip_min_length 256;
 
-    # 改动说明：新增 BFF 同源代理。H5 生产环境 getBaseUrl 返回空串走相对路径，
-    # 请求打到 /mobile/* 由本 nginx 转发到 BFF Service（openfindbearings-mobile），
-    # 与页面同源、免 CORS。此前 nginx 无此代理，线上 H5 拿不到 BFF 数据
-    # （首页“热门轴承/推荐商家”两块空白）。
+    # 改动说明：BFF 同源代理。H5 生产环境 getBaseUrl 返回空串走相对路径，请求打到
+    # /mobile/* 由本 nginx 转发到 BFF Service。服务名不写死：由环境变量 BFF_SERVICE
+    # 在容器启动时经官方 nginx 模板机制（/etc/nginx/templates + envsubst）注入，
+    # 开源用户自部署时在自己的 Deployment 里设置该变量即可。
     # 采用主流静态 proxy_pass：K8s 里 Service 名只要有该 Service 对象即可解析出 ClusterIP
     # （与后端 Pod 是否就绪无关），启动即可用，无需 resolver 兜底。
     location /mobile/ {
-        proxy_pass http://openfindbearings-mobile;
+        proxy_pass http://${BFF_SERVICE};
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -29,7 +29,7 @@ server {
     # 改动说明（分享落地页）：/s/* 反代到 BFF——由 BFF 服务端渲染分享卡片（og 元信息）。
     # 使分享链接落在 H5 域名下（如 /s/bearing/{id}），同源免跨域、且不暴露 BFF 技术域名。
     location /s/ {
-        proxy_pass http://openfindbearings-mobile;
+        proxy_pass http://${BFF_SERVICE};
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
