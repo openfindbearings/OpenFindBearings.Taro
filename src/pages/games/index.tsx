@@ -48,7 +48,9 @@ export default function GamesPage() {
               <View
                 key={g.key}
                 style={{
-                  display: 'flex', alignItems: 'center',
+                  // 改动说明（2026-12-08）：RN 的 View 默认 flexDirection=column（CSS 默认才是 row），
+                  // 此前漏写导致卡片在 RN 端纵向堆叠居中（图标/文字/箭头上下排），H5/小程序正常。
+                  display: 'flex', flexDirection: 'row', alignItems: 'center',
                   backgroundColor: t.bgCard,
                   marginLeft: 16,
                   marginRight: 16,
