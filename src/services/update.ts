@@ -35,6 +35,12 @@ export interface VersionCheckResult {
 const DISMISSED_VERSION_KEY = 'update_dismissed_version'
 /** 启动自动检查开关存储键（设备级本地设置，默认开；改动说明：v1.7.6 设置页新增开关项） */
 const AUTO_CHECK_KEY = 'auto_update_check'
+/**
+ * 预览体验计划开关存储键（设备级本地设置，默认关）。
+ * 改动说明（2026-12-08 预览体验计划）：开启后版本检查带 channel=beta，
+ * 服务端按 Mobile.AppVersion.Beta 返回预发布版本；关闭时走 stable，不受预发布影响。
+ */
+const BETA_CHANNEL_KEY = 'beta_channel'
 /** 当前 TARO_ENV */
 const ENV = process.env.TARO_ENV
 
@@ -50,15 +56,34 @@ export async function setAutoUpdateEnabled(on: boolean): Promise<void> {
 }
 
 /**
+ * 读取"加入预览体验计划"开关（未设置过默认关闭）
+ * 改动说明（2026-12-08 预览体验计划）：与 Windows 预览体验计划同语义，
+ * 开启后版本检查改走 beta 通道，可收到预发布（-rc.）版本提示。
+ */
+export async function isBetaChannelEnabled(): Promise<boolean> {
+  const v = await getItem(BETA_CHANNEL_KEY).catch(() => null)
+  return v === 'true'
+}
+
+/** 设置"加入预览体验计划"开关 */
+export async function setBetaChannelEnabled(on: boolean): Promise<void> {
+  await setItem(BETA_CHANNEL_KEY, on ? 'true' : 'false')
+}
+
+/**
  * 向后端请求版本检查
  * 改动说明（v1.7.14）：移除 force 参数与 24h 时间戳节流——启动检查每次真实查询，
  * 重复打扰问题改由"已忽略版本"在弹窗层拦截（见 DISMISSED_VERSION_KEY 注释）
  */
 async function fetchVersionCheck(): Promise<VersionCheckResult | null> {
   try {
+    // 改动说明（2026-12-08 预览体验计划）：按本地开关决定通道，
+    // beta=检查 Mobile.AppVersion.Beta，stable=只检查正式版
+    const channel = (await isBetaChannelEnabled()) ? 'beta' : 'stable'
     const url = `${API.VERSION_CHECK}?${buildQuery({
       currentVersion: getAppVersion(),
-      platform: getAppPlatform()
+      platform: getAppPlatform(),
+      channel
     })}`
     return await request<VersionCheckResult>(url, { auth: false })
   } catch {
