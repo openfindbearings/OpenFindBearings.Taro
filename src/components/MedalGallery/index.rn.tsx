@@ -1,13 +1,12 @@
-// 勋章图鉴（RN 入口，v1.4.47 蜜雪式改版；v1.4.48 修白屏）。
-// 与 H5/小程序版结构一致，差异只在两处平台写法：
+// 勋章图鉴（RN 入口，v1.4.47 蜜雪式改版；v1.4.49 改原生分页）。
+// 与 H5/小程序版结构一致，差异只在切页实现：
 //   1. transform 必须用数组形式（RN 不支持 CSS transform 字符串，也不支持 CSS transition）；
-//   2. 手势用 PanResponder（RN 的 View 拿不到 touches 坐标）。
-// 改动说明（v1.4.48 白屏修复）：原实现用 Animated.Value 插值做过渡，Hermes 下
-//   Animated.View 构造时抛 "TypeError: cannot add a new property"，整页被 ErrorBoundary 兜成白屏；
-//   改为 requestAnimationFrame 推进一个连续的浮动页码 pos，样式全部由 pos 现算，
-//   不依赖 Animated / reanimated / pager-view，纯 JS，无需重编 APK。
+//   2. 切页改用 RN 原生 ScrollView 水平分页（horizontal + pagingEnabled）。
+// 改动说明（v1.4.49）：原用 PanResponder 手写手势，在 Taro 生产包里 gestureState.dx 方向判定失效
+//   （dev 包正常、装包后每滑都 index-1 卡在第一页），改为原生 ScrollView 分页——方向与分页由 RN 保证，
+//   不再依赖 PanResponder 的手势状态。同时前后各克隆一页实现无缝循环（滑到末尾继续滑回到开头，视觉转圈）。
 import { useEffect, useRef, useState } from 'react'
-import { PanResponder, View as RNView } from 'react-native'
+import { ScrollView as RNScrollView, View as RNView } from 'react-native'
 import { View } from '@tarojs/components'
 import { useTheme } from '../../hooks/useTheme'
 import { useFs } from '../../hooks/useFontScale'
@@ -15,31 +14,32 @@ import type { AchievementItem } from '../../services/achievements'
 import { ArcTabs, HeroBlock, MedalDetailSheet, MedalPage } from './parts'
 import { arcParams, type MedalGalleryProps } from './types'
 
-/** 切页过渡时长（与 H5 版保持一致） */
+/** 弧形页签缓动时长（与 H5 版保持一致） */
 const DURATION = 280
-/** 判定为一次滑动的最小水平位移 */
-const SWIPE_THRESHOLD = 40
 
 /**
  * 勋章图鉴（RN）：分类整页切换 + 弧形页签 + 详情浮层。
+ * 切页由 RN 原生 ScrollView 分页完成，前后克隆页实现无缝循环。
  */
 export default function MedalGallery({ pages, avatarUrl, avatarIcon, name, subtitle, unlockedCount, totalCount, footer }: MedalGalleryProps) {
   const t = useTheme()
   const fs = useFs()
+  const n = pages.length
   const [index, setIndex] = useState(0)
-  // 连续页码（可为小数）：切页时由 rAF 从旧值缓动到新值，弧形姿态与整页位移都读它
+  // 连续页码（可为小数）：切页时由 rAF 从旧值缓动到新值，供弧形页签的姿态读取
   const [pos, setPos] = useState(0)
   const posRef = useRef(0)
   const [openItem, setOpenItem] = useState<AchievementItem | null>(null)
+  // 图鉴区实测宽度（onLayout 得到），每页宽度与 ScrollView 宽度都用它，保证 pagingEnabled 精确分页
+  const [pgW, setPgW] = useState(0)
+  const scrollRef = useRef<any>(null)
 
-  const max = Math.max(0, pages.length - 1)
-  // 改动说明（2026-12-08）：PanResponder 只创建一次（下方 if (!pan.current)），闭包会捕获
-  // 首帧的 max；pages 异步到齐后 max 变大，手势却仍用旧值，表现为滑到第二页就卡住
-  // （只在前两页来回切）。用 ref 每次渲染更新最新 max，release 时读它。
-  const maxRef = useRef(max)
-  maxRef.current = max
+  // 无缝循环：页数 > 1 时数据源首尾各克隆一页（[末页, ...原页, 首页]）；
+  // 真实页在克隆数据里索引 = 原索引 + 1，滑到两端的克隆页后无动画跳回对应真实页。
+  const loop = n > 1
+  const data = loop ? [pages[n - 1], ...pages, pages[0]] : pages
 
-  // 页码变化时用 rAF 缓动：easeOutCubic，约 280ms 停到目标页
+  // 页码变化时用 rAF 缓动弧形页签：easeOutCubic，约 280ms 停到目标页
   useEffect(() => {
     const from = posRef.current
     const to = index
@@ -58,34 +58,52 @@ export default function MedalGallery({ pages, avatarUrl, avatarIcon, name, subti
     return () => cancelAnimationFrame(raf)
   }, [index])
 
+  // 图鉴区宽度确定或页数变化后，无动画滚到真实第 0 页（克隆数据里索引 1 的位置）
+  useEffect(() => {
+    if (pgW <= 0) return
+    scrollRef.current?.scrollTo({ x: (loop ? 1 : 0) * pgW, animated: false })
+  }, [pgW, n, loop])
+
   /**
    * 弧形页签姿态：把「序号 - 连续页码」的偏移现算成 transform 数组。
    * RN 的 rotate 需要带 deg 的字符串，translateY/scale 用数值。
    */
   const styleFor = (i: number) => {
-    const p = arcParams(i - posRef.current)
+    const p = arcParams(i - pos)
     return {
       transform: [{ translateY: p.translateY }, { rotate: `${p.rotateDeg}deg` }, { scale: p.scale }],
       opacity: p.opacity,
     }
   }
 
-  // 手势：横向滑动超过阈值即翻页；纵向交给外层 ScrollView
-  const pan = useRef<ReturnType<typeof PanResponder.create> | null>(null)
-  if (!pan.current) {
-    pan.current = PanResponder.create({
-      onStartShouldSetPanResponder: () => false,
-      // 改动说明（2026-12-09）：补 Capture 版本。图鉴区里的奖章格是 Taro View + onClick，
-      // RN 下会 claim responder 挡住父手势，导致「从图标上开始滑」翻不了页（空白处能滑）。
-      // capture 阶段父先判定：横向位移 > 12px 且以横向为主就接管，轻点仍交给子触发 onOpen。
-      onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderRelease: (_e, g) => {
-        if (Math.abs(g.dx) < SWIPE_THRESHOLD) return
-        setIndex((prev) => Math.min(maxRef.current, Math.max(0, prev + (g.dx < 0 ? 1 : -1))))
-      },
-    })
+  /** 点页签切页：同步页码并滚动到对应真实页（克隆数据里真实页索引 = i + 1） */
+  const goTo = (i: number) => {
+    setIndex(i)
+    if (pgW > 0) scrollRef.current?.scrollTo({ x: (loop ? i + 1 : i) * pgW, animated: true })
+  }
+
+  /** 滑动停止后按内容偏移算当前页；落在两端的克隆页时无动画跳回真实页，实现无缝循环 */
+  const onMomentumEnd = (e: any) => {
+    if (pgW <= 0) return
+    const x = e?.nativeEvent?.contentOffset?.x ?? 0
+    const i = Math.round(x / pgW)
+    if (!loop) {
+      setIndex(Math.max(0, Math.min(n - 1, i)))
+      return
+    }
+    if (i === 0) {
+      // 滑到了克隆的「最后一页」：内容正确，跳回真实最后一页的位置（索引 n）
+      setIndex(n - 1)
+      scrollRef.current?.scrollTo({ x: n * pgW, animated: false })
+      return
+    }
+    if (i === n + 1) {
+      // 滑到了克隆的「第一页」：跳回真实第一页的位置（索引 1）
+      setIndex(0)
+      scrollRef.current?.scrollTo({ x: pgW, animated: false })
+      return
+    }
+    setIndex(i - 1)
   }
 
   return (
@@ -101,26 +119,40 @@ export default function MedalGallery({ pages, avatarUrl, avatarIcon, name, subti
           totalCount={totalCount}
           fs={fs}
         />
-        <ArcTabs pages={pages} index={index} onSelect={setIndex} fs={fs} styleFor={styleFor} t={t} />
+        <ArcTabs pages={pages} index={index} onSelect={goTo} fs={fs} styleFor={styleFor} t={t} />
       </View>
 
-      {/* 2. 图鉴区：整页位移，overflow hidden 裁掉相邻页 */}
-      {/* 改动说明（2026-12-08）：手势层必须用 react-native 的 View——Taro 的 View 不转发
-          panHandlers（onStartShouldSetResponder 等 RN 专属 props），挂在 Taro View 上左右滑永远不触发 */}
+      {/* 2. 图鉴区：RN 原生 ScrollView 水平分页，overflow hidden 裁掉相邻页 */}
+      {/* 改动说明（v1.4.49）：手势层改用原生 ScrollView——Taro 的 View 不转发 panHandlers、
+          PanResponder 在 Taro 生产包下 dx 方向又会失效，原生滚动分页最稳 */}
       <RNView
-        style={{ backgroundColor: t.bgCard, marginLeft: 12, marginRight: 12, marginTop: 12, borderRadius: 16, paddingTop: 14, overflow: 'hidden' }}
-        {...pan.current.panHandlers}
+        style={{ backgroundColor: t.bgCard, marginLeft: 12, marginRight: 12, marginTop: 12, borderRadius: 16, overflow: 'hidden' }}
+        onLayout={(e) => setPgW(Math.round(e.nativeEvent.layout.width))}
       >
-        {/* RN 只能渲染当前页：Taro 在 RN 下会把样式数值按设计稿缩放，按像素整页位移无法与百分比布局对齐，
-            故不横向滑动（页签切换仍带弧面缓动），避免出现每行只排 2 列或错位 */}
-        {pages[index] ? (
-          <MedalPage key={pages[index].label} page={pages[index]} width='100%' onOpen={setOpenItem} fs={fs} t={t} />
-        ) : null}
+        {pgW > 0 && (
+          <RNScrollView
+            ref={scrollRef}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={onMomentumEnd}
+            style={{ width: pgW }}
+          >
+            {data.map((p, i) => (
+              <View key={i} style={{ width: pgW, paddingTop: 14 }}>
+                <View style={{ paddingLeft: 14, paddingRight: 14 }}>
+                  <MedalPage page={p} width='100%' onOpen={setOpenItem} fs={fs} t={t} />
+                </View>
+              </View>
+            ))}
+          </RNScrollView>
+        )}
 
-        {pages.length > 1 && (
+        {/* 页点指示：当前页高亮 */}
+        {n > 1 && (
           <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 4, marginBottom: 10 }}>
             {pages.map((p, i) => (
-              <View key={p.label} style={{ width: 6, height: 6, borderRadius: 3, marginLeft: 3, marginRight: 3, backgroundColor: i === Math.round(pos) ? t.primary : t.border }} />
+              <View key={p.label} style={{ width: 6, height: 6, borderRadius: 3, marginLeft: 3, marginRight: 3, backgroundColor: i === index ? t.primary : t.border }} />
             ))}
           </View>
         )}
