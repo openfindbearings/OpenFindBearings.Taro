@@ -75,6 +75,10 @@ export default function MedalGallery({ pages, avatarUrl, avatarIcon, name, subti
   if (!pan.current) {
     pan.current = PanResponder.create({
       onStartShouldSetPanResponder: () => false,
+      // 改动说明（2026-12-09）：补 Capture 版本。图鉴区里的奖章格是 Taro View + onClick，
+      // RN 下会 claim responder 挡住父手势，导致「从图标上开始滑」翻不了页（空白处能滑）。
+      // capture 阶段父先判定：横向位移 > 12px 且以横向为主就接管，轻点仍交给子触发 onOpen。
+      onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
       onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
       onPanResponderTerminationRequest: () => false,
       onPanResponderRelease: (_e, g) => {

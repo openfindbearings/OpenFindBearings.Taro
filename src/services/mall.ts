@@ -151,9 +151,10 @@ export interface MallItemDetail {
   brandDescription?: string | null
 }
 
-/** 拉取商城商品详情（匿名可访问） */
+/** 拉取商城商品详情（匿名可访问；带 token 时后端据此下发价格可见性，勿强制剥离——
+ *  改动说明（2026-12-09）：原 auth:false 强制匿名，导致已登录用户在详情页仍显示「登录后可见」） */
 export function getMallItemDetail(id: string) {
-  return request<MallItemDetail>(API.MALL_MERCHANT_ITEM(id), { auth: false })
+  return request<MallItemDetail>(API.MALL_MERCHANT_ITEM(id))
 }
 
 /** 货源流查询参数（品牌/类型/尺寸/类别过滤 + 排序分页） */
@@ -192,7 +193,9 @@ export function getMallFeed(params: MallFeedParams) {
     page: params.page ?? 1,
     pageSize: params.pageSize ?? 20
   })
-  return request<Paged<MallFeedItem>>(`${API.MALL_FEED}?${qs}`, { auth: false })
+  // 改动说明（2026-12-09）：同行货源流卡片也用 MallFeedItem.isPriceVisible，强制匿名会让已登录用户
+  // 在列表里同样看不到价格；改为默认带 token（匿名用户无 token 仍可看列表，仅价格不可见）
+  return request<Paged<MallFeedItem>>(`${API.MALL_FEED}?${qs}`)
 }
 
 /** 统一货架条目（v3.0.0，BFF /mobile/mall/offers）：kind 1=轴承 2=实物 3=服务权益 */
