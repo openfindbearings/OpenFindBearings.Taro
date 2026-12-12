@@ -33,7 +33,7 @@ import { getAppVersion } from '../../utils/version'
 // 改动说明（v1.7.24 客服电话接线）：热线号码从硬编码占位改为站点配置 Site.CustomerService
 // （Admin 系统配置填号即时生效，不发版）；优先读启动缓存，缓存缺失时兜底拉一次
 import { getCachedSiteConfig, getSiteConfig } from '../../services/config-api'
-// 改动说明（pro 扩展缝）：首页模式的「智能」选项由自用 pro 包注入（开源版占位返回空数组）
+// 改动说明（扩展点）：首页模式的「智能」选项由 src/ext/pro 提供（开源版占位返回空数组）
 import { PRO_HOME_MODES } from '../../ext/pro'
 import './settings.scss'
 
@@ -74,11 +74,8 @@ export default function SettingsPage() {
   // 客服热线（站点配置 Site.CustomerService，Admin 填号即时生效；空=未配置）
   const [hotline, setHotline] = useState(getCachedSiteConfig()?.customerService || '')
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
-  // 改动说明（指纹登录）：订阅指纹能力与开关状态，设置页提供开启/关闭入口
-  const biometricEnabled = useAuthStore((s) => s.biometricEnabled)
-  const biometricSupported = useAuthStore((s) => s.biometricSupported)
-  const enableBiometric = useAuthStore((s) => s.enableBiometric)
-  const disableBiometric = useAuthStore((s) => s.disableBiometric)
+  // 改动说明（2026-12-12 账号与安全）：设置页顶部展示当前账号，需读用户资料
+  const currentUser = useAuthStore((s) => s.user)
   // 改动说明：未登录时首页模式一律显示"普通"（与首页 effectiveMode 降级一致），
   // 登录态变化即时响应；已存的个性化模式在登录后恢复显示
   const displayHomeMode: HomeMode = isLoggedIn ? settings.homeMode : 'normal'
@@ -192,17 +189,15 @@ export default function SettingsPage() {
   }
 
   /**
-   * 指纹登录开关。
-   * 开启时会写入安全存储并弹一次系统校验；校验失败或设备不支持则保持关闭。
+   * 指纹登录开关已移至「账号与安全」页（2026-12-12），设置页只保留入口，不再内嵌开关。
    */
-  const handleBiometricToggle = async (next: boolean) => {
-    if (next) {
-      const ok = await enableBiometric()
-      Taro.showToast({ title: ok ? '已开启指纹登录' : '开启失败，请重试', icon: ok ? 'success' : 'none' })
-    } else {
-      await disableBiometric()
-      Taro.showToast({ title: '已关闭指纹登录', icon: 'success' })
-    }
+
+  /** 展示用手机号脱敏：E.164 取后 11 位再打码，形如 138****8000 */
+  const formatPhone = (phone?: string): string => {
+    if (!phone) return ''
+    const digits = phone.replace(/\D/g, '')
+    const local = digits.length > 11 ? digits.slice(-11) : digits
+    return local.length === 11 ? `${local.slice(0, 3)}****${local.slice(7)}` : phone
   }
 
   const handleLogout = () => {
@@ -272,6 +267,34 @@ export default function SettingsPage() {
 
   return (
     <PageLayout nav={<NavBar title="设置" showBack />}>
+
+      {/* 账号卡片（2026-12-12）：设置页顶部展示当前账号，点击进入个人信息 */}
+      {isLoggedIn && (
+        <View className='section'>
+          <View
+            className='list'
+            style={{ backgroundColor: t.bgCard }}
+            onClick={() => Taro.navigateTo({ url: '/pages/my/profile-edit' })}
+          >
+            <View className='list-item list-item-last'>
+              <View className='list-left'>
+                <View className='list-icon' style={{ backgroundColor: t.primaryLight }}>
+                  <Icon name="user" size={20} color={t.primary} />
+                </View>
+                <View>
+                  <Text className='list-label' style={{ ...fs(15), color: t.textPrimary }}>
+                    {currentUser?.nickname || currentUser?.userName || '已登录用户'}
+                  </Text>
+                  <Text style={{ ...fs(12), color: t.textTertiary, marginTop: 2 }}>
+                    {currentUser?.phoneNumber ? formatPhone(currentUser.phoneNumber) : '未绑定手机号'}
+                  </Text>
+                </View>
+              </View>
+              <Icon name="chevron-right" size={16} color={t.textTertiary} />
+            </View>
+          </View>
+        </View>
+      )}
 
       {/* 外观：首页模式 / 深色模式 / 字体大小（首页模式与深色模式按需求换序） */}
       <View className='section'>
@@ -380,7 +403,7 @@ export default function SettingsPage() {
               <View className='list-icon' style={{ backgroundColor: t.primaryLight }}>
                 <Icon name="mail" size={20} color={t.primary} />
               </View>
-              <Text className='list-label' style={{ ...fs(15), color: t.textPrimary }}>通知设置</Text>
+              <Text className='list-label' style={{ ...fs(15), color: t.textPrimary }}>通知方式</Text>
             </View>
             <Icon name="chevron_right" size={18} color={t.textTertiary} />
           </View>
@@ -436,26 +459,27 @@ export default function SettingsPage() {
         </View>
       </View>
 
-      {/* 账号安全（指纹登录）：仅登录后显示；设备不支持指纹时开关置灰并标注 */}
+      {/* 账号与安全（2026-12-12）：手机号/密码/第三方账号/指纹统一收进子页，设置页只留入口 */}
       {isLoggedIn && (
       <View className='section'>
         <Text className='section-title' style={{ ...fs(15), color: t.textTertiary }}>账号安全</Text>
         <View className='list' style={{ backgroundColor: t.bgCard }}>
-          <View className='list-item list-item-last'>
+          <View
+            className='list-item list-item-last'
+            onClick={() => Taro.navigateTo({ url: '/pages/my/security' })}
+          >
             <View className='list-left'>
               <View className='list-icon' style={{ backgroundColor: t.primaryLight }}>
-                <Icon name="fingerprint" size={20} color={t.primary} />
+                <Icon name="shield" size={20} color={t.primary} />
               </View>
-              <Text className='list-label' style={{ ...fs(15), color: t.textPrimary }}>指纹登录</Text>
-              {!biometricSupported && (
-                <Text className='list-badge' style={{ ...fs(13), color: t.textTertiary, backgroundColor: t.bgInput }}>本机不支持</Text>
-              )}
+              <Text className='list-label' style={{ ...fs(15), color: t.textPrimary }}>账号与安全</Text>
             </View>
-            <Switch
-              checked={biometricEnabled}
-              disabled={!biometricSupported}
-              onChange={handleBiometricToggle}
-            />
+            <View className='list-right'>
+              <Text className='list-value' style={{ ...fs(13), color: t.textTertiary }}>
+                {currentUser?.phoneNumber ? '已绑定手机号' : '未绑定手机号'}
+              </Text>
+              <Icon name="chevron-right" size={16} color={t.textTertiary} />
+            </View>
           </View>
         </View>
       </View>

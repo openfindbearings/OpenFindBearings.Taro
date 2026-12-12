@@ -138,6 +138,13 @@ export const API = {
   // 注册统一走"验证码登录即注册"（LOGIN_SMS 对未注册手机号自动建号）
   REFRESH: `${API_PREFIX}/auth/refresh`,
   LOGIN_SMS: `${API_PREFIX}/auth/login-sms`,
+  // 第三方登录（2026-12-12）：小程序静默登录与账号绑定
+  LOGIN_SOCIAL: `${API_PREFIX}/auth/social-login`,
+  BIND_SOCIAL: `${API_PREFIX}/auth/bind-social`,
+  // 绑定或更换手机号（2026-12-12）：mode=bind 绑新号，mode=change 旧号+新号双验证
+  BIND_PHONE: `${API_PREFIX}/auth/bind-phone`,
+  // 已绑定的第三方账号（2026-12-12）：账号与安全页展示绑定状态
+  MY_LOGINS: `${API_PREFIX}/auth/logins`,
   SEND_CODE: `${API_PREFIX}/auth/send-code`,
   LOGOUT: `${API_PREFIX}/auth/logout`,
 

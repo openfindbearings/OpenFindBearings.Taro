@@ -184,7 +184,12 @@ export default function ProfileEditPage() {
       </View>
 
       <View style={{ marginBottom: 12 }}>
-        {fieldRow('手机号', <Text style={{ ...fs(15), color: t.textTertiary }}>{phone || '未绑定'}</Text>)}
+        {fieldRow('手机号', (
+          <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }} onClick={() => Taro.navigateTo({ url: '/pages/my/phone' })}>
+            <Text style={{ ...fs(15), color: phone ? t.textTertiary : t.danger }}>{phone ? phone : '未绑定 · 去绑定'}</Text>
+            <Icon name="chevron-right" size={16} color={t.textTertiary} />
+          </View>
+        ))}
         {/* 改动说明（短信登录上线）：设置/修改登录密码入口——验证码登录注册的账号在此首次设密 */}
         {fieldRow('登录密码', (
           <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }} onClick={() => Taro.navigateTo({ url: '/pages/my/change-password' })}>

@@ -5,6 +5,8 @@ import {
   enableBiometricStorage, disableBiometricStorage, resetBiometricPrompt
 } from '../services/request'
 import * as biometric from '../services/biometric'
+import { getSocialCode, getSocialPlatforms } from '../services/social'
+import type { SocialProvider } from '../services/social/types'
 import { getDeviceId } from '../utils/device'
 import { setItem } from '../utils/storage'
 import { API } from '../services/config'
@@ -49,6 +51,18 @@ interface AuthState {
    * 改动说明（短信登录上线）：新增，替代原 register 动作。
    */
   loginSms: (phone: string, code: string) => Promise<void>
+  /**
+   * 第三方登录（微信/抖音小程序静默登录）。
+   * 改动说明（2026-12-12）：Identity 对未绑定的 openid 直接静默建号并签发令牌，
+   * 不再有 bind_required 中间态；失败（未配置、换取失败）直接抛错由页面提示。
+   */
+  loginWithSocial: (provider: SocialProvider) => Promise<void>
+  /**
+   * 绑定或更换手机号（2026-12-12）。
+   * mode=bind：当前无手机号，验证新号即绑定；
+   * mode=change：已有手机号，旧号 + 新号双验证，旧号丢失可用第三方身份替代。
+   */
+  bindPhone: (payload: BindPhonePayload) => Promise<void>
   /** 退出登录 */
   logout: () => Promise<void>
   /** 拉取并持久化用户信息 */
@@ -73,6 +87,23 @@ interface AuthState {
 async function persistProfileFields(p: UserInfo) {
   await setItem('user_nickname', p.nickname || p.userName || '')
   await setItem('user_phone', p.phoneNumber || '')
+}
+
+/**
+ * 绑定/更换手机号请求载荷（2026-12-12）。
+ * bind 模式用 phone + code；change 模式用 oldPhone + oldCode + newPhone + newCode；
+ * 旧号丢失时改传 verifyProvider + verifyCode（已绑定的第三方身份替代旧号验证）。
+ */
+export interface BindPhonePayload {
+  mode: 'bind' | 'change'
+  phone?: string
+  code?: string
+  oldPhone?: string
+  oldCode?: string
+  newPhone?: string
+  newCode?: string
+  verifyProvider?: string
+  verifyCode?: string
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -139,8 +170,38 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  loginWithSocial: async (provider: SocialProvider) => {
+    set({ loading: true })
+    try {
+      const code = await getSocialCode(provider)
+      if (!code) throw new Error('未获取到平台登录凭证')
+
+      const deviceId = await getDeviceId()
+      const res = await request<{ accessToken: string; refreshToken: string }>(
+        API.LOGIN_SOCIAL,
+        { method: 'POST', data: { provider, code, deviceId }, auth: false }
+      )
+      await setTokens(res.accessToken, res.refreshToken)
+      await get().fetchProfile()
+      // 新登录视为全新会话，允许下次冷启动重新尝试指纹
+      resetBiometricPrompt()
+      set({ isLoggedIn: true, loading: false })
+      void syncPendingPrivacyConsent()
+      void useMerchantStore.getState().fetchApplications()
+    } catch (err) {
+      set({ loading: false })
+      throw err
+    }
+  },
+
+  /** 绑定或更换手机号：成功后拉取资料刷新手机号展示与门控状态 */
+  bindPhone: async (payload: BindPhonePayload) => {
+    await request(API.BIND_PHONE, { method: 'POST', data: payload })
+    await get().fetchProfile()
+  },
+
+  /** 登出：先尽力吊销服务端刷新令牌（失败不阻断），再清本地凭证 */
   logout: async () => {
-    // 登出：先尽力吊销服务端刷新令牌（失败不阻断），再清本地凭证
     const refresh = await getRefreshToken()
     if (refresh) {
       try {
@@ -174,7 +235,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // access 仅内存，冷启动为空；以持久 refresh 是否存在判定登录态。
     // 开启指纹时，getRefreshToken 会在此触发一次系统指纹校验
     const refresh = await getRefreshToken()
-    if (!refresh && !getToken()) return
+    if (!refresh && !getToken()) {
+      // 改动说明（2026-12-12 小程序静默登录）：小程序取消登录页，冷启动无凭证时直接走平台登录；
+      // App/H5 的 getSocialPlatforms 返回空数组，行为不变（仍停留在登录页）
+      const platforms = getSocialPlatforms()
+      if (platforms.length > 0) {
+        try {
+          await get().loginWithSocial(platforms[0].provider)
+        } catch {
+          // 静默登录失败保留未登录态，由页面提示重试
+        }
+      }
+      return
+    }
     set({ isLoggedIn: true })
     await get().fetchProfile()
     void useMerchantStore.getState().fetchApplications()

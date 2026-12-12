@@ -38,6 +38,14 @@ import { getGridMenuItems, MY_MENU_ROUTES } from './menu'
 // 编译期配置：禁用外层 ScrollView，滚动由 PageLayout 内部统一提供
 definePageConfig({ disableScroll: true })
 
+/** 展示用手机号脱敏：E.164 取后 11 位再打码，形如 138****8000 */
+function formatPhone(phone?: string): string {
+  if (!phone) return ''
+  const digits = phone.replace(/\D/g, '')
+  const local = digits.length > 11 ? digits.slice(-11) : digits
+  return local.length === 11 ? `${local.slice(0, 3)}****${local.slice(7)}` : phone
+}
+
 export default function MyPage() {
   // 改动说明：登录态与用户资料改为订阅 auth store（唯一事实源）。
   // 原实现依赖 useDidShow + 读 storage 的本地 state，登录成功 navigateBack 后
@@ -219,6 +227,15 @@ export default function MyPage() {
                       <Text style={{ ...fs(11), color: '#FFFFFF', fontWeight: '600' }}>Lv.{points.level ?? 1} {points.levelName ?? ''}</Text>
                       <Icon name='chevron-right' size={12} color='#FFFFFF' />
                     </View>
+                  </View>
+                  {/* 2026-12-12 手机号状态：主业务门控的可视提示，未绑定点击直达绑定页 */}
+                  <View
+                    style={{ marginTop: 4, display: 'flex', flexDirection: 'row', alignItems: 'center' }}
+                    onClick={(e) => { e?.stopPropagation?.(); void Taro.navigateTo({ url: '/pages/my/phone' }) }}
+                  >
+                    <Text className='phone' style={{ ...fs(12), color: 'rgba(255,255,255,0.85)' }}>
+                      {authUser?.phoneNumber ? formatPhone(authUser.phoneNumber) : '未绑定手机号 · 去绑定'}
+                    </Text>
                   </View>
                 </View>
                 <Icon name="chevron-right" size={18} color="rgba(255,255,255,0.85)" />

@@ -1,0 +1,250 @@
+// 绑定 / 更换手机号（2026-12-12）
+// 未绑定：验证新号即绑定（mode=bind）；
+// 已绑定：旧号 + 新号双验证（mode=change），旧号丢失时小程序内可用当前平台身份替代旧号验证。
+import { useEffect, useRef, useState } from 'react'
+import { View, Text, Input } from '@tarojs/components'
+import Taro from '@tarojs/taro'
+import Icon from '../../components/Icon'
+import PageLayout from '../../platforms/PageLayout'
+import NavBar from '../../components/NavBar'
+import { useTheme } from '../../hooks/useTheme'
+import { useFs } from '../../hooks/useFontScale'
+import { useAuthStore } from '../../stores/auth'
+import { getSocialCode, getSocialPlatforms } from '../../services/social'
+import '../auth/auth.scss'
+import './phone.scss'
+
+definePageConfig({ disableScroll: true })
+
+/** 验证码重发倒计时秒数（服务端另有 60 秒频控兜底） */
+const RESEND_SECONDS = 60
+
+/** 展示用手机号脱敏：E.164 取后 11 位再打码 */
+function formatPhone(phone?: string): string {
+  if (!phone) return ''
+  const digits = phone.replace(/\D/g, '')
+  const local = digits.length > 11 ? digits.slice(-11) : digits
+  return local.length === 11 ? `${local.slice(0, 3)}****${local.slice(7)}` : phone
+}
+
+export default function BindPhonePage() {
+  const t = useTheme()
+  const fs = useFs()
+  const user = useAuthStore((s) => s.user)
+  const bindPhone = useAuthStore((s) => s.bindPhone)
+  const sendCode = useAuthStore((s) => s.sendCode)
+
+  /** 当前是否已绑定手机号：决定绑定模式还是更换模式 */
+  const isChanging = !!user?.phoneNumber
+
+  const [newPhone, setNewPhone] = useState('')
+  const [newCode, setNewCode] = useState('')
+  const [oldCode, setOldCode] = useState('')
+  /** 旧号无法接收验证码时，改用当前平台身份验证 */
+  const [useSocialProof, setUseSocialProof] = useState(false)
+  const [countdown, setCountdown] = useState(0)
+  const [sending, setSending] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [msg, setMsg] = useState('')
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const socialPlatforms = getSocialPlatforms()
+
+  useEffect(() => {
+    return () => { if (timerRef.current) clearInterval(timerRef.current) }
+  }, [])
+
+  /** 启动 60 秒重发倒计时（新号与旧号共用一个倒计时，简化交互） */
+  const startCountdown = () => {
+    setCountdown(RESEND_SECONDS)
+    if (timerRef.current) clearInterval(timerRef.current)
+    timerRef.current = setInterval(() => {
+      setCountdown((prev) => {
+        if (prev <= 1) {
+          if (timerRef.current) clearInterval(timerRef.current)
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+  }
+
+  /** 校验手机号格式（中国大陆） */
+  const isChineseMobile = (phone: string) => /^1[3-9]\d{9}$/.test(phone)
+
+  /** 发送新号验证码（type=bind，与登录码隔离） */
+  const onSendNewCode = async () => {
+    setMsg('')
+    if (!isChineseMobile(newPhone)) { setMsg('请输入正确的手机号'); return }
+    setSending(true)
+    try {
+      await sendCode(newPhone, 'bind')
+      setNewCode('')
+      startCountdown()
+    } catch (e: any) {
+      setMsg(e?.message || '验证码发送失败，请稍后再试')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  /** 发送旧号验证码（更换模式专用） */
+  const onSendOldCode = async () => {
+    setMsg('')
+    if (!user?.phoneNumber) { setMsg('当前账号未绑定手机号'); return }
+    setSending(true)
+    try {
+      await sendCode(user.phoneNumber, 'bind')
+      setOldCode('')
+      startCountdown()
+    } catch (e: any) {
+      setMsg(e?.message || '验证码发送失败，请稍后再试')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  /** 提交：绑定 / 更换 */
+  const onSubmit = async () => {
+    setMsg('')
+    if (!isChineseMobile(newPhone)) { setMsg('请输入正确的手机号'); return }
+    if (!newCode) { setMsg('请输入新手机号验证码'); return }
+    if (isChanging && !useSocialProof && !oldCode) { setMsg('请输入原手机号验证码'); return }
+
+    setSubmitting(true)
+    try {
+      if (!isChanging) {
+        await bindPhone({ mode: 'bind', phone: newPhone, code: newCode })
+        Taro.showToast({ title: '绑定成功', icon: 'success' })
+        setTimeout(() => Taro.navigateBack(), 600)
+        return
+      }
+
+      // 更换模式：默认旧号验证；旧号丢失时用当前平台身份替代
+      if (useSocialProof) {
+        const platform = socialPlatforms[0]
+        if (!platform) { setMsg('当前平台不支持身份验证'); setSubmitting(false); return }
+        const code = await getSocialCode(platform.provider)
+        if (!code) { setMsg('未获取到平台身份凭证，请重试'); setSubmitting(false); return }
+        await bindPhone({
+          mode: 'change',
+          newPhone,
+          newCode,
+          verifyProvider: platform.provider,
+          verifyCode: code
+        })
+      } else {
+        await bindPhone({
+          mode: 'change',
+          oldPhone: user!.phoneNumber!,
+          oldCode,
+          newPhone,
+          newCode
+        })
+      }
+      Taro.showToast({ title: '手机号已更新', icon: 'success' })
+      setTimeout(() => Taro.navigateBack(), 600)
+    } catch (e: any) {
+      setMsg(e?.message || '操作失败，请稍后重试')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  /** 通用输入行 */
+  const inputRow = (icon: string, placeholder: string, value: string, onChange: (v: string) => void, extra?: React.ReactNode) => (
+    <View className='auth-field' style={{ backgroundColor: t.bgInput, borderColor: t.border }}>
+      <Icon name={icon} size={18} color={t.textTertiary} />
+      <Input
+        className='auth-input'
+        style={{ ...fs(15), color: t.textPrimary }}
+        type='number'
+        maxlength={11}
+        placeholder={placeholder}
+        placeholderClass='auth-ph'
+        value={value}
+        onInput={(e) => onChange(e.detail.value)}
+      />
+      {extra}
+    </View>
+  )
+
+  return (
+    <PageLayout nav={<NavBar title={isChanging ? '更换手机号' : '绑定手机号'} showBack onBack={() => Taro.navigateBack()} />}>
+      <View className='bind-phone-page' style={{ backgroundColor: t.bgPage }}>
+        <View className='bind-phone-hero'>
+          <Icon name='phone' size={40} color={t.primary} />
+          <Text className='bind-phone-title' style={{ ...fs(18), color: t.textPrimary }}>
+            {isChanging ? `当前手机号 ${formatPhone(user?.phoneNumber)}` : '尚未绑定手机号'}
+          </Text>
+          <Text className='bind-phone-sub' style={{ ...fs(13), color: t.textSecondary }}>
+            {isChanging
+              ? '更换后原号码将被释放，可用新号码登录'
+              : '绑定手机号后可发布寻货、提交评价、申请入驻等'}
+          </Text>
+        </View>
+
+        {/* 更换模式：先验证原手机号（旧号丢失可切换为平台身份验证） */}
+        {isChanging && !useSocialProof && (
+          <View className='bind-phone-block'>
+            <Text className='bind-phone-label' style={{ ...fs(13), color: t.textSecondary }}>验证原手机号</Text>
+            {inputRow('shield', '原手机号验证码', oldCode, setOldCode, (
+              <Text
+                className='auth-link'
+                style={{ ...fs(13), color: countdown > 0 ? t.textTertiary : t.primaryText }}
+                onClick={countdown > 0 ? undefined : onSendOldCode}
+              >{countdown > 0 ? `${countdown}s` : '发送验证码'}</Text>
+            ))}
+            <Text
+              className='bind-phone-switch'
+              style={{ ...fs(13), color: t.primaryText }}
+              onClick={() => { setMsg(''); setUseSocialProof(true) }}
+            >无法接收原手机号验证码？用当前平台身份验证</Text>
+          </View>
+        )}
+
+        {/* 更换模式 + 平台身份验证的提示 */}
+        {isChanging && useSocialProof && (
+          <View className='bind-phone-block'>
+            <Text className='bind-phone-label' style={{ ...fs(13), color: t.textSecondary }}>
+              将使用当前平台账号验证你的身份，无需原手机号验证码
+            </Text>
+            <Text
+              className='bind-phone-switch'
+              style={{ ...fs(13), color: t.primaryText }}
+              onClick={() => { setMsg(''); setUseSocialProof(false) }}
+            >改回原手机号验证</Text>
+          </View>
+        )}
+
+        {/* 新手机号 */}
+        <View className='bind-phone-block'>
+          <Text className='bind-phone-label' style={{ ...fs(13), color: t.textSecondary }}>新手机号</Text>
+          {inputRow('phone', '请输入新手机号', newPhone, setNewPhone)}
+          {inputRow('shield', '新手机号验证码', newCode, setNewCode, (
+            <Text
+              className='auth-link'
+              style={{ ...fs(13), color: countdown > 0 ? t.textTertiary : t.primaryText }}
+              onClick={countdown > 0 ? undefined : onSendNewCode}
+            >{countdown > 0 ? `${countdown}s` : sending ? '发送中…' : '发送验证码'}</Text>
+          ))}
+        </View>
+
+        {!!msg && <Text className='auth-msg' style={{ ...fs(13), color: t.danger }}>{msg}</Text>}
+
+        <View
+          className='auth-btn'
+          style={{ backgroundColor: submitting ? t.textTertiary : t.primary }}
+          onClick={submitting ? undefined : onSubmit}
+        >
+          <Text className='auth-btn-text' style={{ ...fs(16), color: t.textOnPrimary }}>
+            {submitting ? '提交中…' : isChanging ? '确认更换' : '确认绑定'}
+          </Text>
+        </View>
+
+        <Text className='bind-phone-tip' style={{ ...fs(12), color: t.textTertiary }}>
+          手机号用于账号登录、找回与商家联系，请使用本人常用号码
+        </Text>
+      </View>
+    </PageLayout>
+  )
+}
