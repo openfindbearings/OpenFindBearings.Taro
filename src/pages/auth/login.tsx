@@ -12,7 +12,7 @@ import { useTheme } from '../../hooks/useTheme'
 import { useFs } from '../../hooks/useFontScale'
 import { useAuthStore } from '../../stores/auth'
 import { isChineseMobile } from '../../utils/validate'
-import { getItem } from '../../utils/storage'
+import { getItem, setItem } from '../../utils/storage'
 import './auth.scss'
 
 /** 三屏步骤：手机号输入 / 验证码输入 / 密码输入 */
@@ -20,6 +20,9 @@ type Step = 'phone' | 'code' | 'password'
 
 /** 验证码重发倒计时秒数（服务端另有 60 秒频控兜底） */
 const RESEND_SECONDS = 60
+
+/** 是否已询问过开启指纹（存本地，用户拒绝后不再打扰） */
+const BIOMETRIC_ASKED_KEY = 'biometric_asked'
 
 export default function LoginPage() {
   const t = useTheme()
@@ -35,9 +38,16 @@ export default function LoginPage() {
   const [scaffoldMin, setScaffoldMin] = useState(0)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const { login, loginSms, sendCode, loading } = useAuthStore()
+  // 改动说明（指纹登录）：登录页展示真实指纹入口，并订阅能力/开关状态
+  const biometricEnabled = useAuthStore((s) => s.biometricEnabled)
+  const biometricSupported = useAuthStore((s) => s.biometricSupported)
+  const enableBiometric = useAuthStore((s) => s.enableBiometric)
+  const unlockWithBiometric = useAuthStore((s) => s.unlockWithBiometric)
 
   // 进入页面：回填上次登录手机号（登录过的设备一步直达）+ 计算脚手架高度让图标行钉底
   useEffect(() => {
+    // 改动说明（指纹登录）：登录页也要感知本机能力与开关，决定是否显示指纹入口
+    void useAuthStore.getState().loadBiometricState()
     getItem('last_login_phone').then((p) => { if (p) setPhone(p) }).catch(() => { /* 无记录 */ })
     // 改动说明：H5 禁用 vh、RN 不支持 vh，统一用数值 minHeight 跨端撑满（同棋盘尺寸做法）
     try {
@@ -75,10 +85,40 @@ export default function LoginPage() {
     return false
   }
 
-  /** 登录成功统一收口：提示 + 返回上一页 */
+  /** 登录成功统一收口：提示 + 指纹询问 + 返回上一页 */
   const onLoginSuccess = () => {
     Taro.showToast({ title: '登录成功', icon: 'success' })
-    setTimeout(() => Taro.navigateBack(), 600)
+    setTimeout(async () => {
+      // 改动说明（指纹登录）：设备支持且未开启时主动询问一次，仅问一次避免打扰
+      if (biometricSupported && !biometricEnabled) {
+        const asked = await getItem(BIOMETRIC_ASKED_KEY)
+        if (asked !== '1') {
+          await setItem(BIOMETRIC_ASKED_KEY, '1')
+          const res = await Taro.showModal({
+            title: '开启指纹登录',
+            content: '开启后，下次打开应用可直接用指纹登录',
+            confirmText: '开启',
+            cancelText: '暂不开启'
+          })
+          if (res.confirm) {
+            const ok = await enableBiometric()
+            Taro.showToast({ title: ok ? '已开启指纹登录' : '开启失败，请重试', icon: ok ? 'success' : 'none' })
+          }
+        }
+      }
+      Taro.navigateBack()
+    }, 600)
+  }
+
+  /** 指纹登录（仅开启且有凭证时展示）：校验通过后恢复登录态 */
+  const onLoginByBiometric = async () => {
+    setMsg('')
+    const ok = await unlockWithBiometric()
+    if (ok) {
+      onLoginSuccess()
+    } else {
+      setMsg('指纹验证未通过，请使用其他方式登录')
+    }
   }
 
   /** 屏1：获取验证码（校验手机号 → 过协议 → 发码 → 进屏2 并起倒计时） */
@@ -157,8 +197,9 @@ export default function LoginPage() {
         {step === 'password'
           ? methodItem('shield', '验证码登录', '#14B8A6', () => { setMsg(''); setStep('phone') })
           : methodItem('lock', '密码登录', '#3B82F6', () => { setMsg(''); setStep('password') })}
-        {methodItem('fingerprint', '指纹登录', '#8B5CF6', () =>
-          Taro.showToast({ title: '指纹登录即将上线', icon: 'none' }))}
+        {/* 改动说明（指纹登录）：占位 toast 改为真实入口，仅在本机支持且已开启时显示 */}
+        {biometricSupported && biometricEnabled &&
+          methodItem('fingerprint', '指纹登录', '#8B5CF6', onLoginByBiometric)}
         {methodItem('message-circle', '微信登录', '#07C160', () =>
           Taro.showToast({ title: '微信登录即将上线', icon: 'none' }))}
         {methodItem('smartphone', '一键登录', '#F59E0B', () =>

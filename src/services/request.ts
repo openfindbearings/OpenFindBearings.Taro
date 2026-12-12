@@ -3,6 +3,7 @@ import { getBaseUrl, API } from './config'
 import { getItem, setItem, removeItem } from '../utils/storage'
 import { getDeviceId } from '../utils/device'
 import { getCurrentMerchantId } from './merchantContext'
+import * as biometric from './biometric'
 
 /** BFF 认证扁平响应结构 */
 interface BffAuthBody {
@@ -30,30 +31,127 @@ interface ApiErrorBody {
  */
 const REFRESH_KEY = 'refresh_token'
 let accessToken: string | null = null
+/**
+ * 改动说明（指纹登录）：refresh token 的内存副本。
+ * 冷启动时由安全存储（会弹指纹）或明文存储读出后驻留内存，
+ * 运行期 401 刷新直接用副本，避免每次续期都触发指纹弹窗。
+ */
+let refreshCache: string | null = null
+/**
+ * 改动说明（指纹登录）：本次会话是否已尝试过指纹解锁。
+ * 用户取消指纹后置位，后续自动刷新不再反复弹窗，只允许登录页手动重试。
+ */
+let biometricPrompted = false
 
 /** 读取内存中的 access token */
 export function getToken(): string | null {
   return accessToken
 }
 
-/** 写入令牌：access 进内存，refresh 落盘 */
+/** 重置指纹尝试标记（登录/退出/手动重试时调用） */
+export function resetBiometricPrompt(): void {
+  biometricPrompted = false
+}
+
+/**
+ * 写入令牌：access 进内存，refresh 落盘。
+ * 改动说明（指纹登录）：开启指纹后 refresh token 只写系统安全存储并删除明文副本；
+ * 安全存储不可用时降级写明文，保证登录态不因存储能力差异丢失。
+ */
 export async function setTokens(access: string, refresh?: string): Promise<void> {
   // 改动说明：原写 memoryToken（不存在的变量，实际创建了幽灵全局），真正的 accessToken
   // 恒为 null → 所有请求不带 Authorization → 401→刷新→重放仍 401 的死循环。
   // 收藏/资料/登录态保持全部失效的总根因，改回 accessToken
   accessToken = access
-  if (refresh) await setItem(REFRESH_KEY, refresh)
+  if (!refresh) return
+  refreshCache = refresh
+  const protectedOk = (await biometric.isEnabled()) && (await biometric.saveProtected(refresh))
+  if (protectedOk) {
+    await removeItem(REFRESH_KEY)
+  } else {
+    await setItem(REFRESH_KEY, refresh)
+  }
 }
 
-/** 清除令牌：内存 access 置空 + 删除持久 refresh */
+/** 清除令牌：内存 access/refresh 置空 + 删除明文与安全存储中的 refresh */
 export async function clearTokens(): Promise<void> {
   accessToken = null
+  refreshCache = null
+  biometricPrompted = false
   await removeItem(REFRESH_KEY)
+  await biometric.clearProtected()
 }
 
-/** 读取持久化的 refresh token */
+/**
+ * 读取持久化的 refresh token。
+ * 读取顺序：内存副本 → 安全存储（开启指纹时，会弹指纹）→ 明文存储。
+ * 指纹取消后本次会话不再自动弹窗，返回 null 由调用方走未登录流程。
+ */
 export async function getRefreshToken(): Promise<string | null> {
-  return await getItem(REFRESH_KEY)
+  if (refreshCache) return refreshCache
+  if (await biometric.isEnabled()) {
+    if (biometricPrompted) return null
+    biometricPrompted = true
+    const protectedToken = await biometric.readProtected()
+    if (protectedToken) {
+      refreshCache = protectedToken
+      return protectedToken
+    }
+    return null
+  }
+  const raw = await getItem(REFRESH_KEY)
+  refreshCache = raw
+  return raw
+}
+
+/**
+ * 指纹解锁入口（登录页手动重试用）。
+ * 重新读取安全存储中的 refresh token，再用它换一对新令牌。
+ * 返回是否解锁并拿到可用登录态。
+ */
+export async function unlockWithBiometric(): Promise<boolean> {
+  if (!(await biometric.isEnabled())) return false
+  biometricPrompted = true
+  const token = await biometric.readProtected()
+  if (!token) return false
+  refreshCache = token
+  const result = await refreshOnce()
+  return result === 'ok'
+}
+
+/**
+ * 开启指纹登录的存储迁移：
+ * 先把当前 refresh token 写入安全存储，再用一次系统校验确认用户能通过指纹，
+ * 全部成功后删除明文副本并置开关；任一步失败则回滚，保持原状。
+ */
+export async function enableBiometricStorage(): Promise<boolean> {
+  const refresh = refreshCache || (await getItem(REFRESH_KEY))
+  if (!refresh) return false
+  if (!(await biometric.saveProtected(refresh))) return false
+  const verified = await biometric.verify('开启指纹登录')
+  if (verified !== 'success') {
+    await biometric.clearProtected()
+    return false
+  }
+  await biometric.setEnabled(true)
+  refreshCache = refresh
+  await removeItem(REFRESH_KEY)
+  biometricPrompted = false
+  return true
+}
+
+/**
+ * 关闭指纹登录：把凭证迁回明文存储并清除安全存储。
+ * refresh 内存副本为空时（极少见）仅清除安全存储，用户下次需重新登录。
+ */
+export async function disableBiometricStorage(): Promise<void> {
+  const refresh = refreshCache
+  if (refresh) {
+    await setItem(REFRESH_KEY, refresh)
+  }
+  await biometric.setEnabled(false)
+  await biometric.clearProtected()
+  biometricPrompted = false
 }
 
 /**

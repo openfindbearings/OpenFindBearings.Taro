@@ -116,6 +116,9 @@ importers:
       react-native-image-picker:
         specifier: 7.0.3
         version: 7.0.3(patch_hash=ccaae5d7d780d90af63d423e8dd1eaff02fb35d769f215c4905ba632af53ad52)(react-native@0.70.15(@babel/core@7.29.7(supports-color@8.1.1))(@babel/preset-env@7.29.7(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)
+      react-native-keychain:
+        specifier: 8.2.0
+        version: 8.2.0
       react-native-linear-gradient:
         specifier: 2.8.3
         version: 2.8.3(react-native@0.70.15(@babel/core@7.29.7(supports-color@8.1.1))(@babel/preset-env@7.29.7(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)
@@ -8383,6 +8386,9 @@ packages:
     peerDependencies:
       react: '*'
       react-native: '*'
+
+  react-native-keychain@8.2.0:
+    resolution: {integrity: sha512-SkRtd9McIl1Ss2XSWNLorG+KMEbgeVqX+gV+t3u1EAAqT8q2/OpRmRbxpneT2vnb/dMhiU7g6K/pf3nxLUXRvA==}
 
   react-native-known-styling-properties@1.3.0:
     resolution: {integrity: sha512-/sLwzlQnuA6uto4l/c00Z9yIBMDXJaYfoIDh7J92n0K9a6+6KBNXoN7e0TZu2qOtcJNnurk3NjOZFB00dplVsA==}
@@ -20488,6 +20494,8 @@ snapshots:
       react: 18.3.1
       react-native: 0.70.15(@babel/core@7.29.7(supports-color@8.1.1))(@babel/preset-env@7.29.7(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1)
       react-native-image-pan-zoom: 2.1.12(react-native@0.70.15(@babel/core@7.29.7(supports-color@8.1.1))(@babel/preset-env@7.29.7(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)
+
+  react-native-keychain@8.2.0: {}
 
   react-native-known-styling-properties@1.3.0: {}
 

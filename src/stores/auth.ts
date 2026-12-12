@@ -1,5 +1,10 @@
 import { create } from 'zustand'
-import { request, setTokens, clearTokens, getRefreshToken, getToken } from '../services/request'
+import {
+  request, setTokens, clearTokens, getRefreshToken, getToken,
+  unlockWithBiometric as unlockBiometricRequest,
+  enableBiometricStorage, disableBiometricStorage, resetBiometricPrompt
+} from '../services/request'
+import * as biometric from '../services/biometric'
 import { getDeviceId } from '../utils/device'
 import { setItem } from '../utils/storage'
 import { API } from '../services/config'
@@ -50,6 +55,18 @@ interface AuthState {
   fetchProfile: () => Promise<void>
   /** 启动初始化：有持久 refresh token 即视为登录态，再补拉 profile */
   init: () => Promise<void>
+  /** 指纹登录是否已开启（开关标记） */
+  biometricEnabled: boolean
+  /** 本机是否支持指纹/人脸 */
+  biometricSupported: boolean
+  /** 读取本机指纹能力与开关状态，供设置页与登录页展示 */
+  loadBiometricState: () => Promise<void>
+  /** 开启指纹登录：落凭证 + 系统校验 + 删除明文副本，返回是否成功 */
+  enableBiometric: () => Promise<boolean>
+  /** 关闭指纹登录：凭证迁回明文存储并清除安全存储 */
+  disableBiometric: () => Promise<void>
+  /** 登录页指纹解锁：成功恢复登录态 */
+  unlockWithBiometric: () => Promise<boolean>
 }
 
 /** 把 profile 关键展示字段落盘，供"我的"页同步读取 */
@@ -62,6 +79,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isLoggedIn: false,
   user: null,
   loading: false,
+  biometricEnabled: false,
+  biometricSupported: false,
 
   login: async (phone: string, password: string) => {
     set({ loading: true })
@@ -77,6 +96,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // 记住本次登录手机号，下次打开登录页自动回填（登录过的设备一步直达）
       await setItem('last_login_phone', phone)
       await get().fetchProfile()
+      // 改动说明（指纹登录）：新登录视为全新会话，允许下次冷启动重新尝试指纹
+      resetBiometricPrompt()
       set({ isLoggedIn: true, loading: false })
       // 登录成功后补记挂起的隐私同意（未登录时点过同意、登录后才同步服务端）
       void syncPendingPrivacyConsent()
@@ -106,6 +127,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await setTokens(res.accessToken, res.refreshToken)
       await setItem('last_login_phone', phone)
       await get().fetchProfile()
+      // 改动说明（指纹登录）：新登录视为全新会话，允许下次冷启动重新尝试指纹
+      resetBiometricPrompt()
       set({ isLoggedIn: true, loading: false })
       // 登录成功后补记挂起的隐私同意（未登录时点过同意、登录后才同步服务端）
       void syncPendingPrivacyConsent()
@@ -146,11 +169,46 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   init: async () => {
-    // access 仅内存，冷启动为空；以持久 refresh 是否存在判定登录态
+    // 改动说明（指纹登录）：先加载能力与开关，供登录页在恢复失败时展示重试入口
+    await get().loadBiometricState()
+    // access 仅内存，冷启动为空；以持久 refresh 是否存在判定登录态。
+    // 开启指纹时，getRefreshToken 会在此触发一次系统指纹校验
     const refresh = await getRefreshToken()
     if (!refresh && !getToken()) return
     set({ isLoggedIn: true })
     await get().fetchProfile()
     void useMerchantStore.getState().fetchApplications()
+  },
+
+  /** 读取本机指纹能力与开关状态 */
+  loadBiometricState: async () => {
+    const [supported, enabled] = await Promise.all([biometric.isSupported(), biometric.isEnabled()])
+    set({ biometricSupported: supported, biometricEnabled: enabled })
+  },
+
+  /** 开启指纹登录：由 request 层完成凭证迁移与系统校验 */
+  enableBiometric: async () => {
+    const ok = await enableBiometricStorage()
+    set({ biometricEnabled: ok })
+    await get().loadBiometricState()
+    return ok
+  },
+
+  /** 关闭指纹登录：凭证迁回明文存储并清安全存储 */
+  disableBiometric: async () => {
+    await disableBiometricStorage()
+    set({ biometricEnabled: false })
+    await get().loadBiometricState()
+  },
+
+  /** 登录页指纹解锁：成功则恢复登录态并补拉资料 */
+  unlockWithBiometric: async () => {
+    const ok = await unlockBiometricRequest()
+    if (ok) {
+      set({ isLoggedIn: true })
+      await get().fetchProfile()
+      void useMerchantStore.getState().fetchApplications()
+    }
+    return ok
   }
 }))

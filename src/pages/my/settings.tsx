@@ -74,6 +74,11 @@ export default function SettingsPage() {
   // 客服热线（站点配置 Site.CustomerService，Admin 填号即时生效；空=未配置）
   const [hotline, setHotline] = useState(getCachedSiteConfig()?.customerService || '')
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
+  // 改动说明（指纹登录）：订阅指纹能力与开关状态，设置页提供开启/关闭入口
+  const biometricEnabled = useAuthStore((s) => s.biometricEnabled)
+  const biometricSupported = useAuthStore((s) => s.biometricSupported)
+  const enableBiometric = useAuthStore((s) => s.enableBiometric)
+  const disableBiometric = useAuthStore((s) => s.disableBiometric)
   // 改动说明：未登录时首页模式一律显示"普通"（与首页 effectiveMode 降级一致），
   // 登录态变化即时响应；已存的个性化模式在登录后恢复显示
   const displayHomeMode: HomeMode = isLoggedIn ? settings.homeMode : 'normal'
@@ -91,6 +96,8 @@ export default function SettingsPage() {
   const setThemeKey = useThemeColorStore((s) => s.setKey)
 
   useDidShow(() => {
+    // 改动说明（指纹登录）：每次进入设置页刷新本机指纹能力与开关状态
+    void useAuthStore.getState().loadBiometricState()
     getObject<AppSettings>(SETTINGS_KEY).then((saved) => {
       if (saved) {
         // 迁移：优先 homeMode；无则由旧 simpleHome 推导
@@ -182,6 +189,20 @@ export default function SettingsPage() {
   // 字体大小三档：写入全局 store，实时生效（各页 Text 通过 useFs 读取缩放）
   const handleFontSize = (s: 'small' | 'medium' | 'large') => {
     setFontSize(s)
+  }
+
+  /**
+   * 指纹登录开关。
+   * 开启时会写入安全存储并弹一次系统校验；校验失败或设备不支持则保持关闭。
+   */
+  const handleBiometricToggle = async (next: boolean) => {
+    if (next) {
+      const ok = await enableBiometric()
+      Taro.showToast({ title: ok ? '已开启指纹登录' : '开启失败，请重试', icon: ok ? 'success' : 'none' })
+    } else {
+      await disableBiometric()
+      Taro.showToast({ title: '已关闭指纹登录', icon: 'success' })
+    }
   }
 
   const handleLogout = () => {
@@ -414,6 +435,31 @@ export default function SettingsPage() {
           </View>
         </View>
       </View>
+
+      {/* 账号安全（指纹登录）：仅登录后显示；设备不支持指纹时开关置灰并标注 */}
+      {isLoggedIn && (
+      <View className='section'>
+        <Text className='section-title' style={{ ...fs(15), color: t.textTertiary }}>账号安全</Text>
+        <View className='list' style={{ backgroundColor: t.bgCard }}>
+          <View className='list-item list-item-last'>
+            <View className='list-left'>
+              <View className='list-icon' style={{ backgroundColor: t.primaryLight }}>
+                <Icon name="fingerprint" size={20} color={t.primary} />
+              </View>
+              <Text className='list-label' style={{ ...fs(15), color: t.textPrimary }}>指纹登录</Text>
+              {!biometricSupported && (
+                <Text className='list-badge' style={{ ...fs(13), color: t.textTertiary, backgroundColor: t.bgInput }}>本机不支持</Text>
+              )}
+            </View>
+            <Switch
+              checked={biometricEnabled}
+              disabled={!biometricSupported}
+              onChange={handleBiometricToggle}
+            />
+          </View>
+        </View>
+      </View>
+      )}
 
       {/* 隐私：点击进入通用文档页（合规全文见 src/content/legal.ts）。按需求与通用换序，隐私在前 */}
       <View className='section'>
