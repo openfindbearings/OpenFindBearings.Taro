@@ -333,5 +333,35 @@ export async function request<T = any>(  url: string,
   if (res.statusCode === 429) {
     throw new ApiError(eb.message || '操作过于频繁，请稍后再试', 'RATE_LIMITED', 429, eb)
   }
+  // 改动说明（2026-12-12 主业务门控）：后端要求绑定手机号时统一弹窗引导，
+  //   不必每个业务页面各写一遍；绑定完成后用户重试原操作即可
+  if (eb.code === 'PHONE_REQUIRED' || /绑定手机号/.test(eb.message || '')) {
+    void promptBindPhone(eb.message)
+  }
   throw new ApiError(eb.message || `HTTP ${res.statusCode}`, eb.code, res.statusCode, eb)
+}
+
+/** 防重复弹窗标记：并发请求同时命中门控时只弹一次 */
+let phonePrompting = false
+
+/**
+ * 引导用户绑定手机号（主业务门控）。
+ * 用户点「去绑定」跳绑定页；点「稍后」仅关闭，不阻断页面。
+ */
+async function promptBindPhone(message?: string): Promise<void> {
+  if (phonePrompting) return
+  phonePrompting = true
+  try {
+    const res = await Taro.showModal({
+      title: '需要绑定手机号',
+      content: message || '该操作需要先绑定手机号',
+      confirmText: '去绑定',
+      cancelText: '稍后'
+    })
+    if (res.confirm) {
+      void Taro.navigateTo({ url: '/pages/my/phone' })
+    }
+  } finally {
+    phonePrompting = false
+  }
 }

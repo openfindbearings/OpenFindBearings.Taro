@@ -55,6 +55,8 @@ export default defineAppConfig({
     // v1.6.0 通知设置：用户自勾选接收通知的渠道
     'pages/my/notification-settings',
     'pages/my/profile-edit',
+    'pages/my/security',
+    'pages/my/phone',
     // v1.0.0 评价系统：我的评价（含待审与驳回）
     'pages/my/reviews',
     // v1.0.1 评价系统：待评价列表 + 商家全部评价

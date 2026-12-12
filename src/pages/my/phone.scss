@@ -1,0 +1,47 @@
+/* 绑定/更换手机号页样式（2026-12-12） */
+/* 只用 Flex 布局，兼容 RN；沿用 auth.scss 的表单视觉 */
+
+.bind-phone-page {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 20px 40px;
+}
+
+.bind-phone-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.bind-phone-title {
+  margin-top: 14px;
+  font-weight: 600;
+}
+
+.bind-phone-sub {
+  margin-top: 8px;
+  text-align: center;
+  line-height: 20px;
+  padding: 0 12px;
+}
+
+.bind-phone-block {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 20px;
+}
+
+.bind-phone-label {
+  margin-bottom: 10px;
+}
+
+.bind-phone-switch {
+  margin-top: 10px;
+}
+
+.bind-phone-tip {
+  margin-top: 20px;
+  text-align: center;
+  line-height: 18px;
+}

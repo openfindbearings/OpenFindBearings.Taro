@@ -11,6 +11,10 @@ import NavBar from '../../components/NavBar'
 import { useTheme } from '../../hooks/useTheme'
 import { useFs } from '../../hooks/useFontScale'
 import { useAuthStore } from '../../stores/auth'
+import { request } from '../../services/request'
+import { API } from '../../services/config'
+import { getSocialPlatforms, getSocialCode } from '../../services/social'
+import type { SocialProvider } from '../../services/social/types'
 import { isChineseMobile } from '../../utils/validate'
 import { getItem, setItem } from '../../utils/storage'
 import './auth.scss'
@@ -37,7 +41,13 @@ export default function LoginPage() {
   const [countdown, setCountdown] = useState(0)
   const [scaffoldMin, setScaffoldMin] = useState(0)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const { login, loginSms, sendCode, loading } = useAuthStore()
+  const { login, loginSms, sendCode, loading, loginWithSocial } = useAuthStore()
+  // 改动说明（第三方登录）：小程序端返回微信/抖音平台，App/H5 返回空，据此决定入口显示
+  const socialPlatforms = getSocialPlatforms()
+  // 改动说明（2026-12-12 小程序无登录页）：各小程序端直接走平台登录，
+  // 本页在它们的场景下只作为静默登录失败后的重试入口，不展示手机号/密码表单
+  const isMiniProgram = ['weapp', 'tt', 'alipay', 'swan', 'qq', 'jd']
+    .includes(process.env.TARO_ENV || '')
   // 改动说明（指纹登录）：登录页展示真实指纹入口，并订阅能力/开关状态
   const biometricEnabled = useAuthStore((s) => s.biometricEnabled)
   const biometricSupported = useAuthStore((s) => s.biometricSupported)
@@ -85,8 +95,27 @@ export default function LoginPage() {
     return false
   }
 
-  /** 登录成功统一收口：提示 + 指纹询问 + 返回上一页 */
-  const onLoginSuccess = () => {
+  /**
+   * 登录成功后静默绑定当前小程序身份。
+   * 个人主体小程序无法用 getPhoneNumber 取手机号，故采用"先验证码登录、登录成功后自动绑定"闭环；
+   * 绑定失败不影响本次登录，下次进入登录页可再绑。
+   */
+  const bindCurrentSocial = async () => {
+    const platform = socialPlatforms[0]
+    if (!platform) return
+    const socialCode = await getSocialCode(platform.provider)
+    if (!socialCode) return
+    try {
+      await request(API.BIND_SOCIAL, {
+        method: 'POST',
+        data: { provider: platform.provider, code: socialCode }
+      })
+    } catch { /* 绑定失败不影响本次登录 */ }
+  }
+
+  /** 登录成功统一收口：提示 + 身份绑定 + 指纹询问 + 返回上一页 */
+  const onLoginSuccess = (opts?: { skipSocialBind?: boolean }) => {
+    if (!opts?.skipSocialBind) void bindCurrentSocial()
     Taro.showToast({ title: '登录成功', icon: 'success' })
     setTimeout(async () => {
       // 改动说明（指纹登录）：设备支持且未开启时主动询问一次，仅问一次避免打扰
@@ -108,6 +137,21 @@ export default function LoginPage() {
       }
       Taro.navigateBack()
     }, 600)
+  }
+
+  /**
+   * 小程序一键登录：Identity 对未绑定的 openid 直接静默建号并签发令牌，成功即进首页。
+   * 改动说明（2026-12-12）：小程序取消登录页，本页仅作为静默登录失败后的重试入口。
+   */
+  const onLoginBySocial = async (provider: SocialProvider) => {
+    if (!ensureAgree()) return
+    setMsg('')
+    try {
+      await loginWithSocial(provider)
+      onLoginSuccess({ skipSocialBind: true })
+    } catch (err) {
+      setMsg((err as { message?: string })?.message || '登录失败，请稍后重试')
+    }
   }
 
   /** 指纹登录（仅开启且有凭证时展示）：校验通过后恢复登录态 */
@@ -200,10 +244,19 @@ export default function LoginPage() {
         {/* 改动说明（指纹登录）：占位 toast 改为真实入口，仅在本机支持且已开启时显示 */}
         {biometricSupported && biometricEnabled &&
           methodItem('fingerprint', '指纹登录', '#8B5CF6', onLoginByBiometric)}
-        {methodItem('message-circle', '微信登录', '#07C160', () =>
+        {/* 改动说明（第三方登录）：小程序端用微信/抖音一键登录，App/H5 保留占位提示 */}
+        {socialPlatforms.map((p) => methodItem(
+          'message-circle',
+          p.label,
+          p.provider === 'wechat-mini' ? '#07C160' : '#161823',
+          () => onLoginBySocial(p.provider)
+        ))}
+        {!socialPlatforms.length && methodItem('message-circle', '微信登录', '#07C160', () =>
           Taro.showToast({ title: '微信登录即将上线', icon: 'none' }))}
-        {methodItem('smartphone', '一键登录', '#F59E0B', () =>
-          Taro.showToast({ title: '本机号码一键登录即将上线', icon: 'none' }))}
+        {/* 「本机号码一键登录」是运营商号码认证能力，仅 App 端有意义，小程序不展示 */}
+        {process.env.TARO_ENV !== 'weapp' && process.env.TARO_ENV !== 'tt' &&
+          methodItem('smartphone', '一键登录', '#F59E0B', () =>
+            Taro.showToast({ title: '本机号码一键登录即将上线', icon: 'none' }))}
       </View>
     </>
   )
@@ -242,22 +295,30 @@ export default function LoginPage() {
     </View>
   )
 
-  /** 主按钮文案与动作随步骤切换 */
-  const primary = step === 'phone'
-    ? { text: sending ? '发送中…' : '获取验证码', busy: sending, act: onSendCode }
-    : step === 'code'
-      ? { text: loading ? '登录中…' : '登录', busy: loading, act: onLoginByCode }
-      : { text: loading ? '登录中…' : '登录', busy: loading, act: onLoginByPassword }
+  /** 主按钮文案与动作随步骤切换；小程序端固定为平台一键登录 */
+  const primary = isMiniProgram
+    ? {
+      text: loading ? '登录中…' : (socialPlatforms[0]?.label ?? '登录'),
+      busy: loading,
+      act: () => { const p = socialPlatforms[0]; if (p) void onLoginBySocial(p.provider) }
+    }
+    : step === 'phone'
+      ? { text: sending ? '发送中…' : '获取验证码', busy: sending, act: onSendCode }
+      : step === 'code'
+        ? { text: loading ? '登录中…' : '登录', busy: loading, act: onLoginByCode }
+        : { text: loading ? '登录中…' : '登录', busy: loading, act: onLoginByPassword }
 
-  /** 标题/副标题随步骤切换
+  /** 标题/副标题随步骤切换；小程序端为平台登录文案
    * 改动说明：屏1 副标题由"验证后自动登录"改为直白点明"自动创建账号"，
    * 让登录即注册的告知更透明（协议勾选之外的第二重知情告知），减轻强制感；
    * 屏1 标题由"手机号登录"改为"验证码登录"，与密码屏"密码登录"成对称语义 */
-  const heading = step === 'phone'
-    ? { title: '验证码登录', sub: '未注册的手机号将自动创建账号并登录' }
-    : step === 'code'
-      ? { title: '输入验证码', sub: `验证码已发送至 ${phone.slice(0, 3)}****${phone.slice(7)}` }
-      : { title: '密码登录', sub: '使用手机号密码登录' }
+  const heading = isMiniProgram
+    ? { title: '登录', sub: '使用当前平台账号快速登录' }
+    : step === 'phone'
+      ? { title: '验证码登录', sub: '未注册的手机号将自动创建账号并登录' }
+      : step === 'code'
+        ? { title: '输入验证码', sub: `验证码已发送至 ${phone.slice(0, 3)}****${phone.slice(7)}` }
+        : { title: '密码登录', sub: '使用手机号密码登录' }
 
   /** 顶栏返回：屏2/屏3 先回屏1，屏1 才退出登录页 */
   const onBack = () => {
@@ -275,9 +336,9 @@ export default function LoginPage() {
         <Text className='auth-title' style={{ ...fs(24), color: t.textPrimary }}>{heading.title}</Text>
         <Text className='auth-sub' style={{ ...fs(13), color: t.textSecondary }}>{heading.sub}</Text>
 
-        {step !== 'code' ? phoneField : null}
+        {!isMiniProgram && (step !== 'code' ? phoneField : null)}
 
-        {step === 'code' && (
+        {!isMiniProgram && step === 'code' && (
           <View className='auth-field' style={{ backgroundColor: t.bgInput, borderColor: t.border }}>
             <Icon name='shield' size={18} color={t.textTertiary} />
             <Input
@@ -298,19 +359,26 @@ export default function LoginPage() {
           </View>
         )}
 
-        {step === 'password' && (
-          <View className='auth-field' style={{ backgroundColor: t.bgInput, borderColor: t.border }}>
-            <Icon name='lock' size={18} color={t.textTertiary} />
-            <Input
-              className='auth-input'
-              style={{ ...fs(15), color: t.textPrimary }}
-              password
-              placeholder='请输入密码'
-              placeholderClass='auth-ph'
-              value={password}
-              onInput={(e) => setPassword(e.detail.value)}
-            />
-          </View>
+        {!isMiniProgram && step === 'password' && (
+          <>
+            <View className='auth-field' style={{ backgroundColor: t.bgInput, borderColor: t.border }}>
+              <Icon name='lock' size={18} color={t.textTertiary} />
+              <Input
+                className='auth-input'
+                style={{ ...fs(15), color: t.textPrimary }}
+                password
+                placeholder='请输入密码'
+                placeholderClass='auth-ph'
+                value={password}
+                onInput={(e) => setPassword(e.detail.value)}
+              />
+            </View>
+            {/* 2026-12-12：未设过密码的账号（验证码注册用户）密码登录必然失败，给出明确出路 */}
+            <Text style={{ ...fs(12), color: t.textTertiary, marginTop: 8 }}>
+              未设置密码？
+              <Text style={{ color: t.primaryText }} onClick={() => { setMsg(''); setStep('phone') }}>用验证码登录</Text>
+            </Text>
+          </>
         )}
 
         {!!msg && <Text className='auth-msg' style={{ ...fs(13), color: t.danger }}>{msg}</Text>}
@@ -324,7 +392,7 @@ export default function LoginPage() {
         {/* 弹性留白：把切换链接与图标行顶到屏幕底部（minHeight 跨端撑满） */}
         <View className='auth-grow' />
 
-        {bottomArea}
+        {!isMiniProgram && bottomArea}
       </View>
     </PageLayout>
   )
