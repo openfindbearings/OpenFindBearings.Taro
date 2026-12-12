@@ -103,6 +103,20 @@ export default function BindPhonePage() {
     }
   }
 
+  /**
+   * 手机号变更成功后的收口：小程序端已自动静默重登，直接返回；
+   * App/H5 无静默登录能力，回到登录页重新登录（换绑会吊销刷新令牌）。
+   */
+  const afterPhoneChanged = () => {
+    setTimeout(() => {
+      if (useAuthStore.getState().isLoggedIn) {
+        Taro.navigateBack()
+      } else {
+        Taro.reLaunch({ url: '/pages/auth/login' })
+      }
+    }, 600)
+  }
+
   /** 提交：绑定 / 更换 */
   const onSubmit = async () => {
     setMsg('')
@@ -115,7 +129,7 @@ export default function BindPhonePage() {
       if (!isChanging) {
         await bindPhone({ mode: 'bind', phone: newPhone, code: newCode })
         Taro.showToast({ title: '绑定成功', icon: 'success' })
-        setTimeout(() => Taro.navigateBack(), 600)
+        afterPhoneChanged()
         return
       }
 
@@ -142,7 +156,7 @@ export default function BindPhonePage() {
         })
       }
       Taro.showToast({ title: '手机号已更新', icon: 'success' })
-      setTimeout(() => Taro.navigateBack(), 600)
+      afterPhoneChanged()
     } catch (e: any) {
       setMsg(e?.message || '操作失败，请稍后重试')
     } finally {

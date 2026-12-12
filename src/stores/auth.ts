@@ -194,10 +194,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  /** 绑定或更换手机号：成功后拉取资料刷新手机号展示与门控状态 */
+  /** 绑定或更换手机号：成功后刷新登录态（换绑会吊销刷新令牌，需重新取 token） */
   bindPhone: async (payload: BindPhonePayload) => {
     await request(API.BIND_PHONE, { method: 'POST', data: payload })
-    await get().fetchProfile()
+    // 改动说明（2026-12-12）：手机号是 token claim 的一部分，换绑后旧 token 仍带旧号，
+    // 会被业务中间件回填到 User.Mobile。Identity 已吊销该账号刷新令牌，
+    // 这里清空本地凭证并重新初始化：小程序端自动静默重登拿新 token，App/H5 回到未登录态。
+    await clearTokens()
+    set({ isLoggedIn: false, user: null })
+    await get().init()
   },
 
   /** 登出：先尽力吊销服务端刷新令牌（失败不阻断），再清本地凭证 */
