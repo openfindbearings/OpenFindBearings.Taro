@@ -43,6 +43,11 @@ export async function clearProtected(): Promise<void> {
   // 默认端无安全存储
 }
 
+/** 写入受保护凭证并完成生物识别校验（默认端无安全存储，直接返回 false） */
+export async function storeProtected(_value: string, _reason: string): Promise<boolean> {
+  return false
+}
+
 /** 触发一次生物识别校验（默认端不支持） */
 export async function verify(_reason?: string): Promise<UnlockResult> {
   return 'unsupported'

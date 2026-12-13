@@ -7,7 +7,10 @@ buildscript {
         compileSdkVersion = 34
         targetSdkVersion = 33
         // 改动说明：react-native-camera-kit 13 需要 kotlin-android 插件（原模板未提供），显式声明 Kotlin 版本与插件。
-        kotlin_version = "1.6.10"
+        // 改动说明（2026-12-13）：react-native-keychain 9.x 的 Android 源码用 Kotlin 1.9 编译，
+        // metadata 版本 1.9.0 与 1.6.x 不兼容（报 Class 'kotlin.Unit' was compiled with an incompatible
+        // version、contains(ignoreCase) Unresolved reference），故把 Kotlin 从 1.6.10 升到 1.9.22。
+        kotlin_version = "1.9.22"
         kotlinVersion = kotlin_version
 
         if (System.properties['os.arch'] == "aarch64") {
