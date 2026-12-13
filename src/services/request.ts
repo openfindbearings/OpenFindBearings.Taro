@@ -127,12 +127,10 @@ export async function unlockWithBiometric(): Promise<boolean> {
 export async function enableBiometricStorage(): Promise<boolean> {
   const refresh = refreshCache || (await getItem(REFRESH_KEY))
   if (!refresh) return false
-  if (!(await biometric.saveProtected(refresh))) return false
-  const verified = await biometric.verify('开启指纹登录')
-  if (verified !== 'success') {
-    await biometric.clearProtected()
-    return false
-  }
+  // 改动说明（2026-12-13）：写入与生物识别校验收口到 biometric.storeProtected。
+  // Android 侧写入 AES-GCM 凭证时系统就要求指纹，写入成功即已校验，避免再弹第二次；
+  // iOS 侧写入不弹框，由 storeProtected 内部补一次读取校验。
+  if (!(await biometric.storeProtected(refresh, '开启指纹登录'))) return false
   await biometric.setEnabled(true)
   refreshCache = refresh
   await removeItem(REFRESH_KEY)
