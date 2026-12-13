@@ -296,6 +296,33 @@ export default function SettingsPage() {
         </View>
       )}
 
+      {/* 账号与安全（2026-12-12）：手机号/密码/第三方账号/指纹统一收进子页，设置页只留入口
+          改动说明（2026-12-13）：本组上移到「外观」之前，账号相关项紧随顶部账号卡片，符合主流设置页层级 */}
+      {isLoggedIn && (
+      <View className='section'>
+        <Text className='section-title' style={{ ...fs(15), color: t.textTertiary }}>账号安全</Text>
+        <View className='list' style={{ backgroundColor: t.bgCard }}>
+          <View
+            className='list-item list-item-last'
+            onClick={() => Taro.navigateTo({ url: '/pages/my/security' })}
+          >
+            <View className='list-left'>
+              <View className='list-icon' style={{ backgroundColor: t.primaryLight }}>
+                <Icon name="shield" size={20} color={t.primary} />
+              </View>
+              <Text className='list-label' style={{ ...fs(15), color: t.textPrimary }}>账号与安全</Text>
+            </View>
+            <View className='list-right'>
+              <Text className='list-value' style={{ ...fs(13), color: t.textTertiary }}>
+                {currentUser?.phoneNumber ? '已绑定手机号' : '未绑定手机号'}
+              </Text>
+              <Icon name="chevron-right" size={16} color={t.textTertiary} />
+            </View>
+          </View>
+        </View>
+      </View>
+      )}
+
       {/* 外观：首页模式 / 深色模式 / 字体大小（首页模式与深色模式按需求换序） */}
       <View className='section'>
         <Text className='section-title' style={{ ...fs(15), color: t.textTertiary }}>外观</Text>
@@ -458,32 +485,6 @@ export default function SettingsPage() {
           </View>
         </View>
       </View>
-
-      {/* 账号与安全（2026-12-12）：手机号/密码/第三方账号/指纹统一收进子页，设置页只留入口 */}
-      {isLoggedIn && (
-      <View className='section'>
-        <Text className='section-title' style={{ ...fs(15), color: t.textTertiary }}>账号安全</Text>
-        <View className='list' style={{ backgroundColor: t.bgCard }}>
-          <View
-            className='list-item list-item-last'
-            onClick={() => Taro.navigateTo({ url: '/pages/my/security' })}
-          >
-            <View className='list-left'>
-              <View className='list-icon' style={{ backgroundColor: t.primaryLight }}>
-                <Icon name="shield" size={20} color={t.primary} />
-              </View>
-              <Text className='list-label' style={{ ...fs(15), color: t.textPrimary }}>账号与安全</Text>
-            </View>
-            <View className='list-right'>
-              <Text className='list-value' style={{ ...fs(13), color: t.textTertiary }}>
-                {currentUser?.phoneNumber ? '已绑定手机号' : '未绑定手机号'}
-              </Text>
-              <Icon name="chevron-right" size={16} color={t.textTertiary} />
-            </View>
-          </View>
-        </View>
-      </View>
-      )}
 
       {/* 隐私：点击进入通用文档页（合规全文见 src/content/legal.ts）。按需求与通用换序，隐私在前 */}
       <View className='section'>
