@@ -42,23 +42,38 @@ export default function BindPhonePage() {
   const [oldCode, setOldCode] = useState('')
   /** 旧号无法接收验证码时，改用当前平台身份验证 */
   const [useSocialProof, setUseSocialProof] = useState(false)
-  const [countdown, setCountdown] = useState(0)
-  const [sending, setSending] = useState(false)
+  // 改动说明（2026-12-13）：旧号与新号倒计时拆分。原实现共用一个 countdown，
+  // 发完旧号码后新号码按钮同样被禁用 60 秒，换绑流程必然卡住发不出第二码
+  const [oldCountdown, setOldCountdown] = useState(0)
+  const [newCountdown, setNewCountdown] = useState(0)
+  const [sendingOld, setSendingOld] = useState(false)
+  const [sendingNew, setSendingNew] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [msg, setMsg] = useState('')
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const oldTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const newTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const socialPlatforms = getSocialPlatforms()
 
   useEffect(() => {
-    return () => { if (timerRef.current) clearInterval(timerRef.current) }
+    return () => {
+      if (oldTimerRef.current) clearInterval(oldTimerRef.current)
+      if (newTimerRef.current) clearInterval(newTimerRef.current)
+    }
   }, [])
 
-  /** 启动 60 秒重发倒计时（新号与旧号共用一个倒计时，简化交互） */
-  const startCountdown = () => {
-    setCountdown(RESEND_SECONDS)
+  /**
+   * 启动 60 秒重发倒计时（旧号/新号各自独立计时）。
+   * 改动说明（2026-12-13）：由共用 countdown 改为按发送目标传入对应 setter 与 timer，
+   * 两个发送按钮互不阻塞。
+   */
+  const startCountdown = (
+    setValue: (v: number | ((prev: number) => number)) => void,
+    timerRef: React.MutableRefObject<ReturnType<typeof setInterval> | null>
+  ) => {
+    setValue(RESEND_SECONDS)
     if (timerRef.current) clearInterval(timerRef.current)
     timerRef.current = setInterval(() => {
-      setCountdown((prev) => {
+      setValue((prev) => {
         if (prev <= 1) {
           if (timerRef.current) clearInterval(timerRef.current)
           return 0
@@ -75,15 +90,15 @@ export default function BindPhonePage() {
   const onSendNewCode = async () => {
     setMsg('')
     if (!isChineseMobile(newPhone)) { setMsg('请输入正确的手机号'); return }
-    setSending(true)
+    setSendingNew(true)
     try {
       await sendCode(newPhone, 'bind')
       setNewCode('')
-      startCountdown()
+      startCountdown(setNewCountdown, newTimerRef)
     } catch (e: any) {
       setMsg(e?.message || '验证码发送失败，请稍后再试')
     } finally {
-      setSending(false)
+      setSendingNew(false)
     }
   }
 
@@ -91,15 +106,15 @@ export default function BindPhonePage() {
   const onSendOldCode = async () => {
     setMsg('')
     if (!user?.phoneNumber) { setMsg('当前账号未绑定手机号'); return }
-    setSending(true)
+    setSendingOld(true)
     try {
       await sendCode(user.phoneNumber, 'bind')
       setOldCode('')
-      startCountdown()
+      startCountdown(setOldCountdown, oldTimerRef)
     } catch (e: any) {
       setMsg(e?.message || '验证码发送失败，请稍后再试')
     } finally {
-      setSending(false)
+      setSendingOld(false)
     }
   }
 
@@ -204,9 +219,9 @@ export default function BindPhonePage() {
             {inputRow('shield', '原手机号验证码', oldCode, setOldCode, (
               <Text
                 className='auth-link'
-                style={{ ...fs(13), color: countdown > 0 ? t.textTertiary : t.primaryText }}
-                onClick={countdown > 0 ? undefined : onSendOldCode}
-              >{countdown > 0 ? `${countdown}s` : '发送验证码'}</Text>
+                style={{ ...fs(13), color: oldCountdown > 0 ? t.textTertiary : t.primaryText }}
+                onClick={oldCountdown > 0 ? undefined : onSendOldCode}
+              >{oldCountdown > 0 ? `${oldCountdown}s` : sendingOld ? '发送中…' : '发送验证码'}</Text>
             ))}
             <Text
               className='bind-phone-switch'
@@ -237,9 +252,9 @@ export default function BindPhonePage() {
           {inputRow('shield', '新手机号验证码', newCode, setNewCode, (
             <Text
               className='auth-link'
-              style={{ ...fs(13), color: countdown > 0 ? t.textTertiary : t.primaryText }}
-              onClick={countdown > 0 ? undefined : onSendNewCode}
-            >{countdown > 0 ? `${countdown}s` : sending ? '发送中…' : '发送验证码'}</Text>
+              style={{ ...fs(13), color: newCountdown > 0 ? t.textTertiary : t.primaryText }}
+              onClick={newCountdown > 0 ? undefined : onSendNewCode}
+            >{newCountdown > 0 ? `${newCountdown}s` : sendingNew ? '发送中…' : '发送验证码'}</Text>
           ))}
         </View>
 
