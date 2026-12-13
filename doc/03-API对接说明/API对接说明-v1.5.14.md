@@ -1,10 +1,21 @@
-﻿# Taro API 对接说明 v1.5.12
+﻿# Taro API 对接说明 v1.5.14
 
 ## 概述
 
 Taro 前端通过 Mobile BFF（`<your-bff-domain>/mobile/*`）访问后端 API，不直连 API 或 Identity。本文档说明前端调用 BFF 的接口清单、请求/响应结构、错误处理。
 
 ## 变更日志
+
+### v1.5.14 (2026-12-13)
+
+- **认证端点常量与现网对齐**：`src/services/config.ts` 的 `API` 认证段同步实际调用——删除已下线的 `REGISTER`（注册统一走验证码登录即注册）与 `DELETION`（注销入口已移除），新增 `LOGIN_SOCIAL`、`BIND_SOCIAL`、`BIND_PHONE`、`MY_LOGINS`（账号与安全页第三方绑定状态与手机号绑定/换绑）。
+- 认证接口汇总同步：`POST /mobile/auth/{login,login-sms,send-code,social-login,bind-social,bind-phone,refresh,logout}` + `GET /mobile/auth/logins`。
+
+### v1.5.13 (2026-12-03)
+
+- **我的页快捷卡片支持自定义（+1 接口）**：`GET /mobile/profile` 响应新增 `myGridKeys`（`string[] | null`，null 表示从未设置 → 前端用默认 7 个，空数组表示用户主动清空 → 只留「全部功能」）。
+- 新增 `PUT /mobile/my-grid-keys`，body `{ keys: string[] }`，最多 7 个功能键；服务端去重保序、只校验格式与数量，未知 key 由前端过滤。
+- 前端：`pages/my/menu.ts` 的 `getGridMenuItems(keys?)` 按服务端组合派生；`pages/my/all-features.tsx` 增加「编辑/保存」选择态；`pages/my/index.tsx` 改为订阅 `authUser.myGridKeys` 动态渲染（原模块级常量已移除）。
 
 ### v1.5.12 (2026-11-07)
 
@@ -181,12 +192,14 @@ export function usableImage(url?: string | null): string
 export const API = {
   // 认证
   LOGIN: '/mobile/auth/login',
-  REGISTER: '/mobile/auth/register',
   REFRESH: '/mobile/auth/refresh',
   LOGIN_SMS: '/mobile/auth/login-sms',
+  LOGIN_SOCIAL: '/mobile/auth/social-login',
+  BIND_SOCIAL: '/mobile/auth/bind-social',
+  BIND_PHONE: '/mobile/auth/bind-phone',
+  MY_LOGINS: '/mobile/auth/logins',
   SEND_CODE: '/mobile/auth/send-code',
   LOGOUT: '/mobile/auth/logout',
-  DELETION: '/mobile/auth/deletion',
 
   // 首页聚合
   HOME: '/mobile/home',
@@ -285,7 +298,7 @@ interface MerchantBearing { bearingId; bearingPartNumber; oldNumber?; bearingTyp
 
 ### 认证（`auth.ts`）
 
-`POST /mobile/auth/{login,register,login-sms,send-code,refresh,logout,deletion}`，请求体含 `deviceId`（本地随机 GUID，与刷新一致）。
+`POST /mobile/auth/{login,login-sms,send-code,social-login,bind-social,bind-phone,refresh,logout}` + `GET /mobile/auth/logins`，请求体含 `deviceId`（本地随机 GUID，与刷新一致）。`bind-phone` 以 `mode=bind` 绑新号 / `mode=change` 走旧号+新号双验证；`logins` 返回已绑定的第三方账号（provider `wechatminiprogram`/`douyinminiprogram`），账号与安全页据此展示绑定状态。
 
 ### 个人业务（`user.ts`）
 
