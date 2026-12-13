@@ -135,7 +135,13 @@ export default function LoginPage() {
           }
         }
       }
-      Taro.navigateBack()
+      // 改动说明（2026-12-13）：换绑等场景是 reLaunch 进登录页的，栈内仅一页时 navigateBack
+      // 会 fail 并抛 unhandled promise rejection，登录成功却停在登录页；栈内有上一页才返回，否则回首页
+      if (Taro.getCurrentPages().length > 1) {
+        Taro.navigateBack()
+      } else {
+        Taro.reLaunch({ url: '/pages/home/index' })
+      }
     }, 600)
   }
 
