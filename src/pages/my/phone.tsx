@@ -11,6 +11,8 @@ import { useTheme } from '../../hooks/useTheme'
 import { useFs } from '../../hooks/useFontScale'
 import { useAuthStore } from '../../stores/auth'
 import { getSocialCode, getSocialPlatforms } from '../../services/social'
+import { request } from '../../services/request'
+import { API } from '../../services/config'
 import '../auth/auth.scss'
 import './phone.scss'
 
@@ -33,6 +35,8 @@ export default function BindPhonePage() {
   const user = useAuthStore((s) => s.user)
   const bindPhone = useAuthStore((s) => s.bindPhone)
   const sendCode = useAuthStore((s) => s.sendCode)
+  // 改动说明（2026-12-14 账号合并）：号码被占用的合并路径需要切换到手机号账号，复用验证码登录
+  const loginSms = useAuthStore((s) => s.loginSms)
 
   /** 当前是否已绑定手机号：决定绑定模式还是更换模式 */
   const isChanging = !!user?.phoneNumber
@@ -134,6 +138,49 @@ export default function BindPhonePage() {
     }, 600)
   }
 
+  /**
+   * 号码已被占用、但当前微信空号可被吸收时的合并路径（2026-12-14）。
+   * 用户能收到该号验证码说明手机在手边、当前登录态说明拥有微信空号，双向证明后才允许合并；
+   * Identity 在冲突分支未消费验证码，这里先用同一条码登录手机号账号，再补绑微信触发空号吸收，
+   * 后端 UserAccountMergeService 把收藏、关注、浏览记录、签到积分与成就迁到目标账号。
+   */
+  const confirmMergeAndSwitch = async () => {
+    const res = await Taro.showModal({
+      title: '该手机号已有账号',
+      content: '继续将使用该手机号账号登录，你当前的收藏、关注、浏览记录与签到积分会合并到该账号。',
+      confirmText: '合并',
+      cancelText: '取消'
+    })
+    if (!res.confirm) return
+
+    setSubmitting(true)
+    try {
+      // 切到手机号账号：验证码仍有效，登录即注册逻辑不会给已存在账号重复建号
+      await loginSms(newPhone, newCode)
+
+      // 补绑当前平台身份，后端据此把刚才的微信空号吸收进目标账号并迁移业务数据
+      const platform = socialPlatforms[0]
+      if (platform) {
+        const socialCode = await getSocialCode(platform.provider)
+        if (socialCode) {
+          await request(API.BIND_SOCIAL, {
+            method: 'POST',
+            data: { provider: platform.provider, code: socialCode }
+          })
+        }
+      }
+
+      Taro.showToast({ title: '已合并到该账号', icon: 'success' })
+      setTimeout(() => Taro.reLaunch({ url: '/pages/home/index' }), 900)
+    } catch (err: any) {
+      const text = err?.message || '合并失败，请稍后重试'
+      setMsg(text)
+      Taro.showToast({ title: text, icon: 'none', duration: 2500 })
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   /** 提交：绑定 / 更换。改动说明（2026-12-14）：守卫移到函数内，按钮 onClick 恒绑定 */
   const onSubmit = async () => {
     if (submitting) return
@@ -145,7 +192,16 @@ export default function BindPhonePage() {
     setSubmitting(true)
     try {
       if (!isChanging) {
-        await bindPhone({ mode: 'bind', phone: newPhone, code: newCode })
+        try {
+          await bindPhone({ mode: 'bind', phone: newPhone, code: newCode })
+        } catch (e: any) {
+          // 号码被占用且当前账号可吸收：转确认合并流程，验证码未被消费可继续使用
+          if (e?.code === 'PHONE_OCCUPIED_CAN_MERGE') {
+            await confirmMergeAndSwitch()
+            return
+          }
+          throw e
+        }
         Taro.showToast({ title: '绑定成功', icon: 'success' })
         afterPhoneChanged()
         return
@@ -296,7 +352,7 @@ export default function BindPhonePage() {
         )}
 
         <Text className='bind-phone-tip' style={{ ...fs(12), color: t.textTertiary }}>
-          手机号用于账号登录、找回与商家联系，请使用本人常用号码
+          手机号用于账号登录、找回与商家联系，请使用本人常用号码；若该号码已有账号，确认后会合并到该账号
         </Text>
       </View>
     </PageLayout>
