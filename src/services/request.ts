@@ -105,21 +105,6 @@ export async function getRefreshToken(): Promise<string | null> {
 }
 
 /**
- * 指纹解锁入口（登录页手动重试用）。
- * 重新读取安全存储中的 refresh token，再用它换一对新令牌。
- * 返回是否解锁并拿到可用登录态。
- */
-export async function unlockWithBiometric(): Promise<boolean> {
-  if (!(await biometric.isEnabled())) return false
-  biometricPrompted = true
-  const token = await biometric.readProtected()
-  if (!token) return false
-  refreshCache = token
-  const result = await refreshOnce()
-  return result === 'ok'
-}
-
-/**
  * 开启指纹登录的存储迁移：
  * 先把当前 refresh token 写入安全存储，再用一次系统校验确认用户能通过指纹，
  * 全部成功后删除明文副本并置开关；任一步失败则回滚，保持原状。

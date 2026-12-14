@@ -1,0 +1,142 @@
+// 应用门禁遮罩（RN 端，2026-12-14）
+// 定位：指纹不是登录方式，而是「本地凭证解锁器」。开启指纹并存有凭证后：
+//   - 冷启动：会话恢复时读门闩会触发一次系统指纹校验（见 stores/auth.init → getRefreshToken）；
+//   - 切后台超过阈值再回前台：由本组件主动上锁并要求指纹，防止手机被顺手拿走直接看到内容。
+// 阈值取 5 分钟：复制型号切回 App 查价这类高频动作不该反复弹框（与微信/支付宝手势密码超时同口径）。
+// 指纹死活过不了时必须留补救出口（用户明确要求）：遮罩上给「用验证码登录」，走退出登录回登录页。
+// 退出登录后凭证已被清除，hasCredential 为 false，本组件自然不放锁。
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { AppState, AppStateStatus, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import Taro from '@tarojs/taro'
+import Icon from '../Icon'
+import * as biometric from '../../services/biometric'
+import { useAuthStore } from '../../stores/auth'
+
+/** 后台停留超过该时长，回到前台需要重新验证指纹 */
+const LOCK_TIMEOUT_MS = 5 * 60 * 1000
+
+interface AppLockGateProps {
+  /** Taro RN 根容器传下来的页面树 */
+  children?: ReactNode
+}
+
+/**
+ * 应用门禁：包裹根节点，监听前后台切换，超时回到前台时要求指纹解锁。
+ * 只在「已开启指纹 且 本机存有凭证」时生效，其余情况渲染子节点不干预。
+ */
+export default function AppLockGate({ children }: AppLockGateProps) {
+  const [locked, setLocked] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  /** 进入后台的时刻；null 表示当前在前台或未记录 */
+  const backgroundedAt = useRef<number | null>(null)
+  /** 上一次 App 状态，用于识别真正的「回到前台」 */
+  const appState = useRef<AppStateStatus>(AppState.currentState)
+  /** 防重入：系统指纹框弹出期间重复触发会叠加多次认证请求 */
+  const busyRef = useRef(false)
+
+  /** 请求一次门禁校验；失败留在遮罩上并给出可重试提示 */
+  const unlock = useCallback(async () => {
+    if (busyRef.current) return
+    busyRef.current = true
+    setBusy(true)
+    setMsg('')
+    try {
+      const ok = await biometric.unlockGate()
+      if (ok) {
+        setLocked(false)
+      } else {
+        setLocked(true)
+        setMsg('指纹验证未通过，请重试或用验证码登录')
+      }
+    } finally {
+      busyRef.current = false
+      setBusy(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', async (next) => {
+      const prev = appState.current
+      appState.current = next
+
+      // 只在进入后台时记时刻：iOS 上相机/来电会短暂 inactive，用它计时会误上锁
+      if (next === 'background') {
+        backgroundedAt.current = Date.now()
+        return
+      }
+      if (next !== 'active' || prev === 'active') return
+
+      const at = backgroundedAt.current
+      backgroundedAt.current = null
+      if (!at || Date.now() - at < LOCK_TIMEOUT_MS) return
+
+      // 门禁只在「已开启 + 本机确有凭证」时生效；退出登录后凭证已删，直接放行
+      if (!(await biometric.isEnabled()) || !(await biometric.hasCredential())) return
+      await unlock()
+    })
+    return () => sub.remove()
+  }, [unlock])
+
+  /** 指纹验不过的补救出口：只清本地登录态（凭证被生物识别保护、读不出来无法吊销），回登录页正常登录 */
+  const goLogin = useCallback(async () => {
+    try {
+      await useAuthStore.getState().logoutLocal()
+    } catch {
+      // 清理失败也让用户能离开遮罩（clearTokens 内部各步均已兜底）
+    }
+    setLocked(false)
+    Taro.reLaunch({ url: '/pages/auth/login' })
+  }, [])
+
+  return (
+    <View style={styles.root}>
+      {children}
+      {/* 用原生 Modal 而非绝对定位遮罩：RN 端 Modal 独占一层，不参与页面布局，
+          也不会因 Taro 容器结构导致遮盖不全；同时避免切后台快照泄露内容 */}
+      <Modal visible={locked} animationType='fade' transparent={false} onRequestClose={() => { /* 返回键不解锁 */ }}>
+        <View style={styles.panel}>
+          <View style={styles.iconWrap}>
+            <Icon name='fingerprint' size={40} color='#FFFFFF' />
+          </View>
+          <Text style={styles.title}>已锁定</Text>
+          <Text style={styles.desc}>离开超过 5 分钟，请验证指纹继续</Text>
+          {!!msg && <Text style={styles.msg}>{msg}</Text>}
+          <TouchableOpacity
+            style={[styles.btn, styles.btnPrimary, busy && styles.btnDisabled]}
+            onPress={() => { void unlock() }}
+            disabled={busy}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.btnPrimaryText}>{busy ? '验证中…' : '重试指纹'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.btn} onPress={() => { void goLogin() }} activeOpacity={0.6}>
+            <Text style={styles.btnText}>用验证码登录</Text>
+          </TouchableOpacity>
+        </View>
+      </Modal>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  panel: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#111827', paddingHorizontal: 32 },
+  iconWrap: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#8B5CF6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  title: { color: '#FFFFFF', fontSize: 20, fontWeight: '600', marginBottom: 10 },
+  desc: { color: '#9CA3AF', fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  msg: { color: '#F87171', fontSize: 13, marginTop: 12, textAlign: 'center' },
+  btn: { width: '100%', height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginTop: 14 },
+  btnPrimary: { backgroundColor: '#3B82F6', marginTop: 28 },
+  btnDisabled: { opacity: 0.6 },
+  btnPrimaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  btnText: { color: '#9CA3AF', fontSize: 15 },
+})

@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import {
   request, setTokens, clearTokens, getRefreshToken, getToken,
-  unlockWithBiometric as unlockBiometricRequest,
   enableBiometricStorage, disableBiometricStorage, resetBiometricPrompt
 } from '../services/request'
 import * as biometric from '../services/biometric'
@@ -65,6 +64,12 @@ interface AuthState {
   bindPhone: (payload: BindPhonePayload) => Promise<void>
   /** 退出登录 */
   logout: () => Promise<void>
+  /**
+   * 仅清理本地登录态（不调服务端吊销）。
+   * 用于「指纹门禁验不过、要改用验证码登录」的补救出口：此时凭证被生物识别保护，
+   * 读不出来也就无法吊销，只能清本地后回登录页重新登录。
+   */
+  logoutLocal: () => Promise<void>
   /** 拉取并持久化用户信息 */
   fetchProfile: () => Promise<void>
   /** 启动初始化：有持久 refresh token 即视为登录态，再补拉 profile */
@@ -79,8 +84,6 @@ interface AuthState {
   enableBiometric: () => Promise<boolean>
   /** 关闭指纹登录：凭证迁回明文存储并清除安全存储 */
   disableBiometric: () => Promise<void>
-  /** 登录页指纹解锁：成功恢复登录态 */
-  unlockWithBiometric: () => Promise<boolean>
 }
 
 /** 把 profile 关键展示字段落盘，供"我的"页同步读取 */
@@ -213,6 +216,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         await request(API.LOGOUT, { method: 'POST', data: { refreshToken: refresh }, auth: false })
       } catch { /* 忽略：本地仍清除 */ }
     }
+    await get().logoutLocal()
+  },
+
+  /** 仅清理本地登录态：凭证、档案缓存与商户状态；门禁补救出口复用此路径 */
+  logoutLocal: async () => {
     await clearTokens()
     await setItem('user_nickname', '')
     await setItem('user_phone', '')
@@ -235,7 +243,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   init: async () => {
-    // 改动说明（指纹登录）：先加载能力与开关，供登录页在恢复失败时展示重试入口
+    // 改动说明（指纹登录）：先加载能力与开关，供设置页与登录后询问判断本机状态
     await get().loadBiometricState()
     // access 仅内存，冷启动为空；以持久 refresh 是否存在判定登录态。
     // 开启指纹时，getRefreshToken 会在此触发一次系统指纹校验
@@ -277,16 +285,5 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await disableBiometricStorage()
     set({ biometricEnabled: false })
     await get().loadBiometricState()
-  },
-
-  /** 登录页指纹解锁：成功则恢复登录态并补拉资料 */
-  unlockWithBiometric: async () => {
-    const ok = await unlockBiometricRequest()
-    if (ok) {
-      set({ isLoggedIn: true })
-      await get().fetchProfile()
-      void useMerchantStore.getState().fetchApplications()
-    }
-    return ok
   }
 }))
