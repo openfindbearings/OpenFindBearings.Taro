@@ -3,7 +3,7 @@
 // 屏1 手机号 + 获取验证码（主屏，已登录过的设备回填上次手机号）→ 屏2 输码登录；
 // 底部分隔线「其他登录方式」图标行平级放四种方式：密码登录（可用）+ 指纹/微信/一键登录（占位）。
 import { useEffect, useRef, useState } from 'react'
-import { View, Text, Input } from '@tarojs/components'
+import { View, Text, Input, Button } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import Icon from '../../components/Icon'
 import PageLayout from '../../platforms/PageLayout'
@@ -173,6 +173,8 @@ export default function LoginPage() {
 
   /** 屏1：获取验证码（校验手机号 → 过协议 → 发码 → 进屏2 并起倒计时） */
   const onSendCode = async () => {
+    // 改动说明（2026-12-14）：倒计时守卫移到函数内，按钮 onClick 恒绑定（小程序端动态置空会丢事件）
+    if (countdown > 0 || sending) return
     setMsg('')
     if (!isChineseMobile(phone)) { setMsg('请输入正确的手机号'); return }
     if (!ensureAgree()) return
@@ -293,6 +295,8 @@ export default function LoginPage() {
         style={{ ...fs(15), color: t.textPrimary }}
         type='number'
         maxlength={11}
+        // 改动说明（2026-12-14）：仅小程序端关闭键盘推整页，避免输入框失焦重排把这次点按判废
+        {...(process.env.TARO_ENV === 'weapp' ? { adjustPosition: false } : {})}
         placeholder='点击输入手机号'
         placeholderClass='auth-ph'
         value={phone}
@@ -360,7 +364,7 @@ export default function LoginPage() {
             <Text
               className='auth-link'
               style={{ ...fs(13), color: countdown > 0 ? t.textTertiary : t.primaryText }}
-              onClick={countdown > 0 ? undefined : onSendCode}
+              onClick={onSendCode}
             >{countdown > 0 ? `${countdown}s 后重发` : '重新获取'}</Text>
           </View>
         )}
@@ -389,9 +393,22 @@ export default function LoginPage() {
 
         {!!msg && <Text className='auth-msg' style={{ ...fs(13), color: t.danger }}>{msg}</Text>}
 
-        <View className='auth-btn' style={{ backgroundColor: t.primary }} onClick={primary.busy ? undefined : primary.act}>
-          <Text className='auth-btn-text' style={{ ...fs(16), color: t.textOnPrimary }}>{primary.text}</Text>
-        </View>
+        {/* 主按钮。改动说明（2026-12-14）：小程序端改用原生 Button（View 承载的按钮在真机上
+            手指点按会被视图层 touch 处理判废），RN/H5 仍用 View；onClick 恒绑定、忙碌态在函数内早退 */}
+        {process.env.TARO_ENV === 'weapp' ? (
+          <Button
+            className='auth-btn auth-btn-native'
+            style={{ backgroundColor: primary.busy ? t.textTertiary : t.primary }}
+            hoverClass='auth-btn-hover'
+            onClick={() => { if (!primary.busy) primary.act() }}
+          >
+            <Text className='auth-btn-text' style={{ ...fs(16), color: t.textOnPrimary }}>{primary.text}</Text>
+          </Button>
+        ) : (
+          <View className='auth-btn' style={{ backgroundColor: primary.busy ? t.textTertiary : t.primary }} onClick={() => { if (!primary.busy) primary.act() }}>
+            <Text className='auth-btn-text' style={{ ...fs(16), color: t.textOnPrimary }}>{primary.text}</Text>
+          </View>
+        )}
 
         {agreeRow}
 

@@ -2,7 +2,7 @@
 // 未绑定：验证新号即绑定（mode=bind）；
 // 已绑定：旧号 + 新号双验证（mode=change），旧号丢失时小程序内可用当前平台身份替代旧号验证。
 import { useEffect, useRef, useState } from 'react'
-import { View, Text, Input } from '@tarojs/components'
+import { View, Text, Input, Button } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import Icon from '../../components/Icon'
 import PageLayout from '../../platforms/PageLayout'
@@ -86,8 +86,9 @@ export default function BindPhonePage() {
   /** 校验手机号格式（中国大陆） */
   const isChineseMobile = (phone: string) => /^1[3-9]\d{9}$/.test(phone)
 
-  /** 发送新号验证码（type=bind，与登录码隔离） */
+  /** 发送新号验证码（type=bind，与登录码隔离）。改动说明（2026-12-14）：倒计时/发送中守卫移到函数内，按钮 onClick 恒绑定 */
   const onSendNewCode = async () => {
+    if (newCountdown > 0 || sendingNew) return
     setMsg('')
     if (!isChineseMobile(newPhone)) { setMsg('请输入正确的手机号'); return }
     setSendingNew(true)
@@ -102,8 +103,9 @@ export default function BindPhonePage() {
     }
   }
 
-  /** 发送旧号验证码（更换模式专用） */
+  /** 发送旧号验证码（更换模式专用）。改动说明（2026-12-14）：守卫移到函数内，按钮 onClick 恒绑定 */
   const onSendOldCode = async () => {
+    if (oldCountdown > 0 || sendingOld) return
     setMsg('')
     if (!user?.phoneNumber) { setMsg('当前账号未绑定手机号'); return }
     setSendingOld(true)
@@ -132,8 +134,9 @@ export default function BindPhonePage() {
     }, 600)
   }
 
-  /** 提交：绑定 / 更换 */
+  /** 提交：绑定 / 更换。改动说明（2026-12-14）：守卫移到函数内，按钮 onClick 恒绑定 */
   const onSubmit = async () => {
+    if (submitting) return
     setMsg('')
     if (!isChineseMobile(newPhone)) { setMsg('请输入正确的手机号'); return }
     if (!newCode) { setMsg('请输入新手机号验证码'); return }
@@ -173,7 +176,11 @@ export default function BindPhonePage() {
       Taro.showToast({ title: '手机号已更新', icon: 'success' })
       afterPhoneChanged()
     } catch (e: any) {
-      setMsg(e?.message || '操作失败，请稍后重试')
+      // 改动说明（2026-12-14）：红字在小屏/键盘收起过程中可能被挤出可视区，
+      // 追加系统 toast 保证任何失败都有可见反馈
+      const text = e?.message || '操作失败，请稍后重试'
+      setMsg(text)
+      Taro.showToast({ title: text, icon: 'none', duration: 2500 })
     } finally {
       setSubmitting(false)
     }
@@ -188,6 +195,8 @@ export default function BindPhonePage() {
         style={{ ...fs(15), color: t.textPrimary }}
         type='number'
         maxlength={11}
+        // 改动说明（2026-12-14）：仅小程序端关闭键盘推整页，避免输入框失焦重排把这次点按判废
+        {...(process.env.TARO_ENV === 'weapp' ? { adjustPosition: false } : {})}
         placeholder={placeholder}
         placeholderClass='auth-ph'
         value={value}
@@ -220,7 +229,7 @@ export default function BindPhonePage() {
               <Text
                 className='auth-link'
                 style={{ ...fs(13), color: oldCountdown > 0 ? t.textTertiary : t.primaryText }}
-                onClick={oldCountdown > 0 ? undefined : onSendOldCode}
+                onClick={onSendOldCode}
               >{oldCountdown > 0 ? `${oldCountdown}s` : sendingOld ? '发送中…' : '发送验证码'}</Text>
             ))}
             <Text
@@ -253,22 +262,38 @@ export default function BindPhonePage() {
             <Text
               className='auth-link'
               style={{ ...fs(13), color: newCountdown > 0 ? t.textTertiary : t.primaryText }}
-              onClick={newCountdown > 0 ? undefined : onSendNewCode}
+              onClick={onSendNewCode}
             >{newCountdown > 0 ? `${newCountdown}s` : sendingNew ? '发送中…' : '发送验证码'}</Text>
           ))}
         </View>
 
         {!!msg && <Text className='auth-msg' style={{ ...fs(13), color: t.danger }}>{msg}</Text>}
 
-        <View
-          className='auth-btn'
-          style={{ backgroundColor: submitting ? t.textTertiary : t.primary }}
-          onClick={submitting ? undefined : onSubmit}
-        >
-          <Text className='auth-btn-text' style={{ ...fs(16), color: t.textOnPrimary }}>
-            {submitting ? '提交中…' : isChanging ? '确认更换' : '确认绑定'}
-          </Text>
-        </View>
+        {/* 提交按钮。改动说明（2026-12-14）：微信端改用原生 Button——真机上手点在
+            由 View 承载的按钮上会被 Taro 视图层的 touch 处理判废（工具内派发事件可触发、
+            手指触摸无反应），原生 button 走自身事件通道不经过该路径；RN/H5 仍用 View。 */}
+        {process.env.TARO_ENV === 'weapp' ? (
+          <Button
+            className='auth-btn auth-btn-native'
+            style={{ backgroundColor: submitting ? t.textTertiary : t.primary }}
+            hoverClass='auth-btn-hover'
+            onClick={onSubmit}
+          >
+            <Text className='auth-btn-text' style={{ ...fs(16), color: t.textOnPrimary }}>
+              {submitting ? '提交中…' : isChanging ? '确认更换' : '确认绑定'}
+            </Text>
+          </Button>
+        ) : (
+          <View
+            className='auth-btn'
+            style={{ backgroundColor: submitting ? t.textTertiary : t.primary }}
+            onClick={onSubmit}
+          >
+            <Text className='auth-btn-text' style={{ ...fs(16), color: t.textOnPrimary }}>
+              {submitting ? '提交中…' : isChanging ? '确认更换' : '确认绑定'}
+            </Text>
+          </View>
+        )}
 
         <Text className='bind-phone-tip' style={{ ...fs(12), color: t.textTertiary }}>
           手机号用于账号登录、找回与商家联系，请使用本人常用号码
