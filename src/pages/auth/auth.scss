@@ -62,6 +62,27 @@
   font-weight: bold;
 }
 
+/* 主按钮在小程序端用原生 button（2026-12-14）：需重置 button 默认外观，
+   使其与上面的 .auth-btn 胶囊一致；::after 是微信 button 自带的边框伪元素 */
+.auth-btn-native {
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 0;
+  line-height: normal;
+  font-size: inherit;
+  background-color: transparent;
+  border: none;
+
+  &::after {
+    border: none;
+  }
+}
+
+/* 按下态：手指按下给即时视觉反馈，避免"点了没反应"的错觉 */
+.auth-btn-hover {
+  opacity: 0.86;
+}
+
 // 协议勾选行：方框 + 文案可换行
 .auth-agree {
   display: flex;
