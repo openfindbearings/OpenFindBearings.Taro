@@ -38,8 +38,15 @@ export default function BindPhonePage() {
   // 改动说明（2026-12-14 账号合并）：号码被占用的合并路径需要切换到手机号账号，复用验证码登录
   const loginSms = useAuthStore((s) => s.loginSms)
 
-  /** 当前是否已绑定手机号：决定绑定模式还是更换模式 */
-  const isChanging = !!user?.phoneNumber
+  /** 撞号合并进行中：为真时页面保持「绑定」形态，避免切号后闪成「更换手机号」。须在 isChanging 之前声明 */
+  const [merging, setMerging] = useState(false)
+
+  /**
+   * 当前是否已绑定手机号：决定绑定模式还是更换模式。
+   * 改动说明（2026-12-14）：合并过程中排除判定——撞号合并先用同一条验证码登录手机号账号，
+   * 登录态一更新 user.phoneNumber 就有值，若不加 merging 守卫，页面会在跳转前闪成「更换手机号」界面
+   */
+  const isChanging = !merging && !!user?.phoneNumber
 
   const [newPhone, setNewPhone] = useState('')
   const [newCode, setNewCode] = useState('')
@@ -153,12 +160,27 @@ export default function BindPhonePage() {
     })
     if (!res.confirm) return
 
+    // 改动说明（2026-12-14）：先锁绑定形态再切号。loginSms 成功即让 user.phoneNumber 有值，
+    // 不锁的话页面会在跳转前切成「更换手机号」界面（用户可见的状态闪烁）
+    setMerging(true)
     setSubmitting(true)
+
     try {
       // 切到手机号账号：验证码仍有效，登录即注册逻辑不会给已存在账号重复建号
       await loginSms(newPhone, newCode)
+    } catch (err: any) {
+      // 登录未成功：仍是原来的微信空号，恢复可编辑状态
+      setMerging(false)
+      setSubmitting(false)
+      const text = err?.message || '登录该账号失败，请稍后重试'
+      setMsg(text)
+      Taro.showToast({ title: text, icon: 'none', duration: 2500 })
+      return
+    }
 
-      // 补绑当前平台身份，后端据此把刚才的微信空号吸收进目标账号并迁移业务数据
+    // 已切到手机号账号：后续补绑即使失败也不影响登录态，只需提示微信身份未挂上
+    let bound = false
+    try {
       const platform = socialPlatforms[0]
       if (platform) {
         const socialCode = await getSocialCode(platform.provider)
@@ -167,18 +189,21 @@ export default function BindPhonePage() {
             method: 'POST',
             data: { provider: platform.provider, code: socialCode }
           })
+          bound = true
         }
       }
-
-      Taro.showToast({ title: '已合并到该账号', icon: 'success' })
-      setTimeout(() => Taro.reLaunch({ url: '/pages/home/index' }), 900)
-    } catch (err: any) {
-      const text = err?.message || '合并失败，请稍后重试'
-      setMsg(text)
-      Taro.showToast({ title: text, icon: 'none', duration: 2500 })
-    } finally {
-      setSubmitting(false)
+    } catch {
+      bound = false
     }
+
+    setSubmitting(false)
+    Taro.showToast({
+      title: bound ? '已合并到该账号' : '已切换到该账号，微信绑定失败',
+      icon: bound ? 'success' : 'none',
+      duration: bound ? 1500 : 2500
+    })
+    // 不重置 merging：保持绑定形态直到 reLaunch 替换整个页面栈
+    setTimeout(() => Taro.reLaunch({ url: '/pages/home/index' }), 600)
   }
 
   /** 提交：绑定 / 更换。改动说明（2026-12-14）：守卫移到函数内，按钮 onClick 恒绑定 */
