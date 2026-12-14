@@ -71,10 +71,13 @@
   line-height: normal;
   font-size: inherit;
   background-color: transparent;
-  border: none;
+  /* 改动说明（2026-12-14 修 RN 打包失败）：原写 border: none，被 taro-css-to-react-native
+     解析 border 简写时报 "Unexpected token type: word"，RN bundle 生成失败但 taro build 仍返回 0，
+     导致 CI 打出的 APK 没有 JS、真机启动即闪退。改用 RN 可解析的长写。 */
+  border-width: 0;
 
   &::after {
-    border: none;
+    border-width: 0;
   }
 }
 
