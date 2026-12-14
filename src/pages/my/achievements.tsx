@@ -87,7 +87,7 @@ export default function AchievementsPage() {
       {titles && titles.titles.length > 0 && (
         <View style={{ backgroundColor: t.bgCard, marginLeft: 12, marginRight: 12, marginTop: 12, borderRadius: 12, padding: 14 }}>
           <Text style={{ ...fs(13), color: t.textPrimary, fontWeight: '600' }}>佩戴称号</Text>
-          <ScrollView scrollX showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
+          <ScrollView scrollX showScrollbar={false} style={{ marginTop: 10 }}>
             <View style={{ flexDirection: 'row' }}>
               {titles.titles.map((tt) => {
                 const active = titles.equippedTitle === tt
@@ -96,7 +96,7 @@ export default function AchievementsPage() {
                     key={tt}
                     onClick={() => void onEquip(active ? null : tt)}
                     style={{
-                      marginRight: 8, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16,
+                      marginRight: 8, paddingLeft: 14, paddingRight: 14, paddingTop: 6, paddingBottom: 6, borderRadius: 16,
                       backgroundColor: active ? t.primary : t.bgPage, borderStyle: 'solid', borderWidth: 1,
                       borderColor: active ? t.primary : t.border,
                     }}

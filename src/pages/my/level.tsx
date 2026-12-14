@@ -97,7 +97,7 @@ export default function LevelPage() {
           height:44（其源码注释明言"ScrollView 外面要套一个设了高度的 View"）——外层 View 定高
           44 + overflow hidden 裁剪，横向 ScrollView 撑出部分被裁，不再出现大片空白 */}
       <View style={{ height: 44, backgroundColor: t.bgCard, overflow: 'hidden' }}>
-        <ScrollView scrollX showsHorizontalScrollIndicator={false}>
+        <ScrollView scrollX showScrollbar={false}>
           {/* 改动说明（v1.7.49）：小程序 scroll-view 会约束内容宽度，档位名较长时各项被压成一字宽
               而竖排；各项禁止收缩 + 名称单行，超出部分交给横向滚动 */}
           <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', paddingLeft: 12, paddingRight: 12 }}>

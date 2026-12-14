@@ -3,6 +3,7 @@
 // 仓库其余代码零改动（消费方只 import 本路径）。新增导出需保持签名一致，否则消费方 import 失败。
 import { View, Text } from '@tarojs/components'
 import Icon from '../components/Icon'
+import type { FsFn } from '../hooks/useFontScale'
 
 
 /** pro 扩展组件统一 props（主题色板 + 字号缩放，由主仓传入） */
@@ -17,7 +18,7 @@ export interface ProHomeProps {
     border?: string
     textOnPrimary?: string
   }
-  fs?: (size: number, bold?: boolean) => { fontSize: number; fontWeight?: number }
+  fs?: FsFn
 }
 
 /** 首页快捷宫格项：默认实现渲染为空 */
@@ -44,7 +45,7 @@ export interface ProProductActionProps {
     primary?: string
     textOnPrimary?: string
   }
-  fs?: (size: number, bold?: boolean) => any
+  fs?: FsFn
   onPress: () => void
 }
 
