@@ -51,13 +51,18 @@ export async function isEnabled(): Promise<boolean> {
 
 /**
  * 本机是否存有受保护凭证（2026-12-14 应用门禁）。
- * 只查令牌条目（不带 accessControl，读取不弹框）：退出登录时令牌条目与门闩一并删除，
- * 据此区分「没有可解锁的凭证」与「指纹没通过」，避免登录页/门禁误报验证失败。
+ * 只查条目存在性（hasGenericPassword 不解密、不弹框），且必须「门闩 + 令牌」都在：
+ * 只查令牌会漏掉「退出登录后 latch 已删、令牌条目残留」的情况——那种状态下指纹永远验不过，
+ * 用户会被锁在遮罩上只能改验证码登录（真机实测踩到，2026-12-14）。
+ * 退出登录时令牌条目与门闩一并删除，据此区分「没有可解锁的凭证」与「指纹没通过」。
  */
 export async function hasCredential(): Promise<boolean> {
   try {
-    const res = await Keychain.getGenericPassword({ service: SERVICE_TOKEN })
-    return !!res
+    const [latch, token] = await Promise.all([
+      Keychain.hasGenericPassword({ service: SERVICE }),
+      Keychain.hasGenericPassword({ service: SERVICE_TOKEN }),
+    ])
+    return !!latch && !!token
   } catch {
     return false
   }

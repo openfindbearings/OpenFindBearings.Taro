@@ -78,6 +78,17 @@ interface AuthState {
   biometricEnabled: boolean
   /** 本机是否支持指纹/人脸 */
   biometricSupported: boolean
+  /**
+   * 冷启动门禁锁定态（2026-12-14 真机修复）：
+   * 开启指纹且本机存有凭证时，init 先置 true 让全屏遮罩就绪；指纹通过后置 false。
+   * 用户取消指纹后保持 true —— 「门禁没过」不能等同于「退出登录」，凭证仍在安全存储里。
+   */
+  locked: boolean
+  /**
+   * 冷启动门禁重试：重新弹一次系统指纹框并读回 refresh token。
+   * 成功则解除锁定、恢复登录态并补拉 profile；取消/失败返回 false，遮罩保持。
+   */
+  retryBiometricUnlock: () => Promise<boolean>
   /** 读取本机指纹能力与开关状态，供设置页与登录页展示 */
   loadBiometricState: () => Promise<void>
   /** 开启指纹登录：落凭证 + 系统校验 + 删除明文副本，返回是否成功 */
@@ -115,6 +126,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   loading: false,
   biometricEnabled: false,
   biometricSupported: false,
+  locked: false,
 
   login: async (phone: string, password: string) => {
     set({ loading: true })
@@ -132,7 +144,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await get().fetchProfile()
       // 改动说明（指纹登录）：新登录视为全新会话，允许下次冷启动重新尝试指纹
       resetBiometricPrompt()
-      set({ isLoggedIn: true, loading: false })
+      set({ isLoggedIn: true, loading: false, locked: false })
       // 登录成功后补记挂起的隐私同意（未登录时点过同意、登录后才同步服务端）
       void syncPendingPrivacyConsent()
       // 登录后拉取入驻状态（非阻塞，商户页/TabBar 读取）
@@ -163,7 +175,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await get().fetchProfile()
       // 改动说明（指纹登录）：新登录视为全新会话，允许下次冷启动重新尝试指纹
       resetBiometricPrompt()
-      set({ isLoggedIn: true, loading: false })
+      set({ isLoggedIn: true, loading: false, locked: false })
       // 登录成功后补记挂起的隐私同意（未登录时点过同意、登录后才同步服务端）
       void syncPendingPrivacyConsent()
       void useMerchantStore.getState().fetchApplications()
@@ -188,7 +200,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await get().fetchProfile()
       // 新登录视为全新会话，允许下次冷启动重新尝试指纹
       resetBiometricPrompt()
-      set({ isLoggedIn: true, loading: false })
+      set({ isLoggedIn: true, loading: false, locked: false })
       void syncPendingPrivacyConsent()
       void useMerchantStore.getState().fetchApplications()
     } catch (err) {
@@ -225,7 +237,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await setItem('user_nickname', '')
     await setItem('user_phone', '')
     useMerchantStore.getState().reset()
-    set({ isLoggedIn: false, user: null })
+    // 改动说明（2026-12-14 真机修复）：clearTokens 连带删除门闩，若保留开关标记，
+    // 下次登录只写回令牌条目、门闩不会重建，冷启动会停在「已锁定」且指纹永远验不过。
+    // 指纹只是本机凭证的解锁器，凭证已清即无解锁对象，故退出登录同时关闭开关。
+    if (get().biometricEnabled) {
+      await biometric.setEnabled(false)
+    }
+    // 改动说明（2026-12-14 冷启动门禁）：主动退出/改验证码登录时一并解除锁定态
+    set({ isLoggedIn: false, user: null, locked: false, biometricEnabled: false })
   },
 
   fetchProfile: async () => {
@@ -245,10 +264,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   init: async () => {
     // 改动说明（指纹登录）：先加载能力与开关，供设置页与登录后询问判断本机状态
     await get().loadBiometricState()
+    // 改动说明（2026-12-14 冷启动门禁）：开启指纹且本机确有凭证时，先置锁定态再读凭证。
+    // 这样全屏遮罩在系统指纹框出现之前就已就绪；用户取消指纹时停在遮罩上（凭证没丢），
+    // 不再像旧实现那样把「取消验证」当成「没有凭证」直接落到未登录。
+    const gated = get().biometricEnabled && (await biometric.hasCredential())
+    if (gated) set({ locked: true })
     // access 仅内存，冷启动为空；以持久 refresh 是否存在判定登录态。
     // 开启指纹时，getRefreshToken 会在此触发一次系统指纹校验
     const refresh = await getRefreshToken()
     if (!refresh && !getToken()) {
+      if (gated) {
+        // 指纹被取消/失败：保持 locked，等待「重试指纹」或「用验证码登录」出口
+        return
+      }
       // 改动说明（2026-12-12 小程序静默登录）：小程序取消登录页，冷启动无凭证时直接走平台登录；
       // App/H5 的 getSocialPlatforms 返回空数组，行为不变（仍停留在登录页）
       const platforms = getSocialPlatforms()
@@ -261,9 +289,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
       return
     }
-    set({ isLoggedIn: true })
+    set({ isLoggedIn: true, locked: false })
     await get().fetchProfile()
     void useMerchantStore.getState().fetchApplications()
+  },
+
+  /** 冷启动门禁重试：重新弹指纹并读回凭证，成功后恢复登录态（遮罩上的「重试指纹」） */
+  retryBiometricUnlock: async () => {
+    // 首次尝试已在 init 里用掉一次弹窗机会，这里重置标记才能再次弹框
+    resetBiometricPrompt()
+    const refresh = await getRefreshToken()
+    if (!refresh) {
+      // 仍是取消/失败：保持锁定，由遮罩给出提示
+      return false
+    }
+    set({ locked: false, isLoggedIn: true })
+    await get().fetchProfile()
+    void useMerchantStore.getState().fetchApplications()
+    return true
   },
 
   /** 读取本机指纹能力与开关状态 */
