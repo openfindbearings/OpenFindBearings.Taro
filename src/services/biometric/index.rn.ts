@@ -49,6 +49,37 @@ export async function isEnabled(): Promise<boolean> {
   return (await getItem(ENABLED_KEY)) === '1'
 }
 
+/**
+ * 本机是否存有受保护凭证（2026-12-14 应用门禁）。
+ * 只查令牌条目（不带 accessControl，读取不弹框）：退出登录时令牌条目与门闩一并删除，
+ * 据此区分「没有可解锁的凭证」与「指纹没通过」，避免登录页/门禁误报验证失败。
+ */
+export async function hasCredential(): Promise<boolean> {
+  try {
+    const res = await Keychain.getGenericPassword({ service: SERVICE_TOKEN })
+    return !!res
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 应用门禁校验（2026-12-14 应用门禁）。
+ * 只读门闩走一次强制生物认证，不取令牌——用于切后台超过阈值回到前台时重新解锁，
+ * 与令牌刷新解耦（刷新走令牌条目，本来就不弹框）。
+ */
+export async function unlockGate(): Promise<boolean> {
+  try {
+    const latch = await Keychain.getGenericPassword({
+      service: SERVICE,
+      authenticationPrompt: { title: '验证指纹以继续', cancel: '取消' },
+    })
+    return !!latch
+  } catch {
+    return false
+  }
+}
+
 /** 写入开关标记 */
 export async function setEnabled(enabled: boolean): Promise<void> {
   if (enabled) {

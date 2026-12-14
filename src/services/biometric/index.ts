@@ -20,6 +20,16 @@ export async function isEnabled(): Promise<boolean> {
   return false
 }
 
+/** 本机是否存有受保护凭证（默认端无安全存储，恒 false） */
+export async function hasCredential(): Promise<boolean> {
+  return false
+}
+
+/** 应用门禁校验（默认端无生物识别，恒 false） */
+export async function unlockGate(): Promise<boolean> {
+  return false
+}
+
 /** 写入开关标记（默认端无操作） */
 export async function setEnabled(_enabled: boolean): Promise<void> {
   // 默认端不支持，无需持久化

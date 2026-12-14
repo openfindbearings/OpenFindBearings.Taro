@@ -1,7 +1,8 @@
 // 登录页（RN 优先：仅 Taro 跨端组件 + Flex + inline 主题色，无 H5 专有 CSS）
 // 改动说明（短信登录上线）：注册页下线、全面走"验证码登录即注册"，登录改为三屏流程——
 // 屏1 手机号 + 获取验证码（主屏，已登录过的设备回填上次手机号）→ 屏2 输码登录；
-// 底部分隔线「其他登录方式」图标行平级放四种方式：密码登录（可用）+ 指纹/微信/一键登录（占位）。
+// 底部分隔线「其他登录方式」图标行：密码/验证码互切 + 微信/抖音/一键登录。
+// 改动说明（2026-12-14）：指纹不在此列——它只解锁本机已存凭证，不是登录方式（解锁交给 AppLockGate）。
 import { useEffect, useRef, useState } from 'react'
 import { View, Text, Input, Button } from '@tarojs/components'
 import Taro from '@tarojs/taro'
@@ -48,15 +49,14 @@ export default function LoginPage() {
   // 本页在它们的场景下只作为静默登录失败后的重试入口，不展示手机号/密码表单
   const isMiniProgram = ['weapp', 'tt', 'alipay', 'swan', 'qq', 'jd']
     .includes(process.env.TARO_ENV || '')
-  // 改动说明（指纹登录）：登录页展示真实指纹入口，并订阅能力/开关状态
+  // 改动说明（指纹登录）：登录页需感知本机能力与开关，用于登录成功后询问是否开启指纹
   const biometricEnabled = useAuthStore((s) => s.biometricEnabled)
   const biometricSupported = useAuthStore((s) => s.biometricSupported)
   const enableBiometric = useAuthStore((s) => s.enableBiometric)
-  const unlockWithBiometric = useAuthStore((s) => s.unlockWithBiometric)
 
   // 进入页面：回填上次登录手机号（登录过的设备一步直达）+ 计算脚手架高度让图标行钉底
   useEffect(() => {
-    // 改动说明（指纹登录）：登录页也要感知本机能力与开关，决定是否显示指纹入口
+    // 改动说明（指纹登录）：登录页需感知本机能力与开关，登录成功后据此询问是否开启指纹
     void useAuthStore.getState().loadBiometricState()
     getItem('last_login_phone').then((p) => { if (p) setPhone(p) }).catch(() => { /* 无记录 */ })
     // 改动说明：H5 禁用 vh、RN 不支持 vh，统一用数值 minHeight 跨端撑满（同棋盘尺寸做法）
@@ -124,14 +124,14 @@ export default function LoginPage() {
         if (asked !== '1') {
           await setItem(BIOMETRIC_ASKED_KEY, '1')
           const res = await Taro.showModal({
-            title: '开启指纹登录',
-            content: '开启后，下次打开应用可直接用指纹登录',
+            title: '开启指纹解锁',
+            content: '开启后，打开应用或离开超过 5 分钟回来时需验证指纹',
             confirmText: '开启',
             cancelText: '暂不开启'
           })
           if (res.confirm) {
             const ok = await enableBiometric()
-            Taro.showToast({ title: ok ? '已开启指纹登录' : '开启失败，请重试', icon: ok ? 'success' : 'none' })
+            Taro.showToast({ title: ok ? '已开启指纹解锁' : '开启失败，请重试', icon: ok ? 'success' : 'none' })
           }
         }
       }
@@ -157,17 +157,6 @@ export default function LoginPage() {
       onLoginSuccess({ skipSocialBind: true })
     } catch (err) {
       setMsg((err as { message?: string })?.message || '登录失败，请稍后重试')
-    }
-  }
-
-  /** 指纹登录（仅开启且有凭证时展示）：校验通过后恢复登录态 */
-  const onLoginByBiometric = async () => {
-    setMsg('')
-    const ok = await unlockWithBiometric()
-    if (ok) {
-      onLoginSuccess()
-    } else {
-      setMsg('指纹验证未通过，请使用其他方式登录')
     }
   }
 
@@ -249,9 +238,9 @@ export default function LoginPage() {
         {step === 'password'
           ? methodItem('shield', '验证码登录', '#14B8A6', () => { setMsg(''); setStep('phone') })
           : methodItem('lock', '密码登录', '#3B82F6', () => { setMsg(''); setStep('password') })}
-        {/* 改动说明（指纹登录）：占位 toast 改为真实入口，仅在本机支持且已开启时显示 */}
-        {biometricSupported && biometricEnabled &&
-          methodItem('fingerprint', '指纹登录', '#8B5CF6', onLoginByBiometric)}
+        {/* 改动说明（2026-12-14 应用门禁）：登录页不再提供指纹入口——指纹不是登录方式，
+            只是本机凭证的解锁器。退出登录后凭证已删，此时应老实走验证码/密码/第三方登录；
+            开启指纹后的解锁统一由 AppLockGate 在冷启动与后台超时回前台时处理。 */}
         {/* 改动说明（第三方登录）：小程序端用微信/抖音一键登录，App/H5 保留占位提示 */}
         {socialPlatforms.map((p) => methodItem(
           'message-circle',

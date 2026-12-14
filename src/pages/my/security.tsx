@@ -111,10 +111,10 @@ export default function SecurityPage() {
   const handleBiometricToggle = async (next: boolean) => {
     if (next) {
       const ok = await enableBiometric()
-      Taro.showToast({ title: ok ? '已开启指纹登录' : '开启失败，请重试', icon: ok ? 'success' : 'none' })
+      Taro.showToast({ title: ok ? '已开启指纹解锁' : '开启失败，请重试', icon: ok ? 'success' : 'none' })
     } else {
       await disableBiometric()
-      Taro.showToast({ title: '已关闭指纹登录', icon: 'success' })
+      Taro.showToast({ title: '已关闭指纹解锁', icon: 'success' })
     }
   }
 
@@ -223,7 +223,7 @@ export default function SecurityPage() {
                   <View className='list-icon' style={{ backgroundColor: '#8B5CF6' }}>
                     <Icon name='fingerprint' size={18} color='#FFFFFF' />
                   </View>
-                  <Text className='list-label' style={{ ...fs(15), color: t.textPrimary }}>指纹登录</Text>
+                  <Text className='list-label' style={{ ...fs(15), color: t.textPrimary }}>指纹解锁</Text>
                 </View>
                 <View className='list-right'>
                   <Switch checked={biometricEnabled} onChange={(e) => void handleBiometricToggle(e.detail.value)} color={t.primary} />

@@ -13,6 +13,7 @@ import ConfirmDialog from './components/ConfirmDialog'
 import MerchantSwitchSheet from './components/MerchantSwitchSheet'
 import ErrorBoundary from './components/ErrorBoundary'
 import GlobalBackGuard from './components/GlobalBackGuard'
+import AppLockGate from './components/AppLockGate'
 // 改动说明：不再引入 app.scss——该文件只有 H5/小程序的 DOM 标签选择器（view/taro-input-core 等）
 // 与 @charset 输出，RN 端全部被忽略，反而在 RN 构建时刷 stylelint 告警
 
@@ -34,7 +35,11 @@ class App extends Component<PropsWithChildren> {
             也没有实体返回键统一处理 */}
         <ErrorBoundary>
           <GlobalBackGuard />
-          {this.props.children}
+          {/* 改动说明（2026-12-14 应用门禁）：开启指纹后，切后台超过 5 分钟回前台需指纹解锁；
+              退出登录后无凭证则自动放行。小程序/H5 端该组件为空实现（不拦截）。 */}
+          <AppLockGate>
+            {this.props.children}
+          </AppLockGate>
         </ErrorBoundary>
         <PrivacyDialog />
         <ConfirmDialog />
