@@ -35,3 +35,11 @@ export function useFs() {
       : { fontSize: `${fontSize}px`, lineHeight: `${lineHeight}px` }
   }
 }
+
+/**
+ * fs(base, noLineHeight?) 生成器的类型（2026-12-14 类型收敛）。
+ * 返回形状随平台不同：RN 为数值、H5 为带 px 的字符串，且 lineHeight 可能缺省。
+ * 扩展点（ext/pro）与接收 fs 的组件的 props 统一引用本类型，
+ * 避免各处各写一份形状不符的宽松签名（曾把 bold 当第二参数、只能返回数值型 fontSize）。
+ */
+export type FsFn = ReturnType<typeof useFs>

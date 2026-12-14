@@ -78,28 +78,8 @@ export default function HistoryPage() {
     load(1, false, tk)
   }
 
-  /** 删除单条（确认后再调代理，成功即本地移除） */
-  const onDelete = (item: BearingHistoryItem | MerchantHistoryItem, tk: TabKey) => {
-    const label = tk === 'bearing'
-      ? (item as BearingHistoryItem).bearingPartNumber
-      : (item as MerchantHistoryItem).merchantName
-    showConfirmDialog({ title: '删除记录', content: `删除「${label}」的浏览记录？` }).then(async (ok) => {
-      if (!ok) return
-      const key = tk === 'bearing' ? (item as BearingHistoryItem).bearingId : (item as MerchantHistoryItem).merchantId
-      try {
-        if (tk === 'bearing') {
-          await deleteBearingHistory(key)
-          setBearings((prev) => prev.filter((x) => x.bearingId !== key))
-        } else {
-          await deleteMerchantHistory(key)
-          setMerchants((prev) => prev.filter((x) => x.merchantId !== key))
-        }
-        setTotal((n) => Math.max(0, n - 1))
-      } catch {
-        Taro.showToast({ title: '删除失败', icon: 'none' })
-      }
-    })
-  }
+  // 改动说明（2026-12-14 死代码清理）：原 onDelete(item, tk) 是行内垃圾桶时代的单条删除实现，
+  //   v2.12.0 统一为「左滑 / 长按菜单」后已由 onDeleteOneFromSheet 承接，本函数无任何调用方，删除。
 
   /** 批量删除当前 tab 选中项（v2.12.0 列表多选） */
   const onBatchDelete = async () => {

@@ -24,19 +24,21 @@ export default function ListChips({ items, active, onChange }: Props) {
   const t = useTheme()
   const fs = useFs()
   return (
-    <ScrollView scrollX showsHorizontalScrollIndicator={false} style={{ maxHeight: 44 }} contentContainerStyle={{ paddingLeft: 12, paddingRight: 12, alignItems: 'center', display: 'flex', flexDirection: 'row' }}>
-      {items.map((c) => {
-        const on = c.key === active
-        return (
-          <View
-            key={c.key}
-            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', paddingLeft: 13, paddingRight: 13, paddingTop: 5, paddingBottom: 5, borderRadius: 15, marginRight: 8, backgroundColor: on ? t.primary : t.bgInput }}
-            onClick={() => onChange(c.key)}
-          >
-            <Text style={{ ...fs(13), color: on ? '#FFFFFF' : t.textSecondary }}>{c.label}</Text>
-          </View>
-        )
-      })}
+    <ScrollView scrollX showScrollbar={false} style={{ maxHeight: 44 }}>
+      <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', paddingLeft: 12, paddingRight: 12 }}>
+        {items.map((c) => {
+          const on = c.key === active
+          return (
+            <View
+              key={c.key}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', paddingLeft: 13, paddingRight: 13, paddingTop: 5, paddingBottom: 5, borderRadius: 15, marginRight: 8, backgroundColor: on ? t.primary : t.bgInput }}
+              onClick={() => onChange(c.key)}
+            >
+              <Text style={{ ...fs(13), color: on ? '#FFFFFF' : t.textSecondary }}>{c.label}</Text>
+            </View>
+          )
+        })}
+      </View>
     </ScrollView>
   )
 }
