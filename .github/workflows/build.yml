@@ -39,5 +39,12 @@ jobs:
     # 改动说明：新增 RN bundle 编译验证（仅 Metro 打 JS，不含 gradle/签名），
     # 与 H5 一起做双端回归守卫，避免改共享代码时把 RN 编译弄崩（如误在共享页
     # import RN 原生模块、写入 RN 不支持的 SCSS 语法等）。
+    # 改动说明（2026-12-14）：新增产出物校验——`taro build --type rn` 在 Metro 转换失败时
+    # 仍会以退出码 0 结束，CI 误判成功；而 build.gradle 用 bundleForVariant:false 关掉了 gradle
+    # 自打 bundle，最终会产出一个没有 JS 的 APK 并挂上 Release，真机启动即闪退。
+    # 本步强制校验 bundle 存在，缺失就让 job 失败。
     - name: Build RN bundle
-      run: npx taro build --type rn
+      run: |
+        npx taro build --type rn
+        test -s android/app/src/main/assets/index.android.bundle \
+          || { echo "::error::taro build 未产出 index.android.bundle（Metro 转换失败？）release APK 会无 JS 闪退"; exit 1; }
