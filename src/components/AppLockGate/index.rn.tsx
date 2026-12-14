@@ -25,9 +25,14 @@ interface AppLockGateProps {
  * 只在「已开启指纹 且 本机存有凭证」时生效，其余情况渲染子节点不干预。
  */
 export default function AppLockGate({ children }: AppLockGateProps) {
-  const [locked, setLocked] = useState(false)
+  /** 后台超时锁定（本组件自己记账，冷启动锁定态在 store 里） */
+  const [bgLocked, setBgLocked] = useState(false)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  /** 冷启动锁定态与重试入口（2026-12-14：取消指纹不再等于退出登录） */
+  const coldLocked = useAuthStore((s) => s.locked)
+  const retryColdUnlock = useAuthStore((s) => s.retryBiometricUnlock)
+  const locked = bgLocked || coldLocked
   /** 进入后台的时刻；null 表示当前在前台或未记录 */
   const backgroundedAt = useRef<number | null>(null)
   /** 上一次 App 状态，用于识别真正的「回到前台」 */
@@ -42,18 +47,20 @@ export default function AppLockGate({ children }: AppLockGateProps) {
     setBusy(true)
     setMsg('')
     try {
-      const ok = await biometric.unlockGate()
+      // 冷启动锁定走「读回凭证」这条链路：解锁的同时恢复登录态；
+      // 后台超时锁定只验门闩，会话本来就还在内存里
+      const ok = coldLocked ? await retryColdUnlock() : await biometric.unlockGate()
       if (ok) {
-        setLocked(false)
+        setBgLocked(false)
       } else {
-        setLocked(true)
+        setBgLocked(true)
         setMsg('指纹验证未通过，请重试或用验证码登录')
       }
     } finally {
       busyRef.current = false
       setBusy(false)
     }
-  }, [])
+  }, [coldLocked, retryColdUnlock])
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', async (next) => {
@@ -73,6 +80,7 @@ export default function AppLockGate({ children }: AppLockGateProps) {
 
       // 门禁只在「已开启 + 本机确有凭证」时生效；退出登录后凭证已删，直接放行
       if (!(await biometric.isEnabled()) || !(await biometric.hasCredential())) return
+      setBgLocked(true)
       await unlock()
     })
     return () => sub.remove()
@@ -85,7 +93,7 @@ export default function AppLockGate({ children }: AppLockGateProps) {
     } catch {
       // 清理失败也让用户能离开遮罩（clearTokens 内部各步均已兜底）
     }
-    setLocked(false)
+    setBgLocked(false)
     Taro.reLaunch({ url: '/pages/auth/login' })
   }, [])
 
@@ -100,7 +108,9 @@ export default function AppLockGate({ children }: AppLockGateProps) {
             <Icon name='fingerprint' size={40} color='#FFFFFF' />
           </View>
           <Text style={styles.title}>已锁定</Text>
-          <Text style={styles.desc}>离开超过 5 分钟，请验证指纹继续</Text>
+          <Text style={styles.desc}>
+            {coldLocked ? '请验证指纹继续使用' : '离开超过 5 分钟，请验证指纹继续'}
+          </Text>
           {!!msg && <Text style={styles.msg}>{msg}</Text>}
           <TouchableOpacity
             style={[styles.btn, styles.btnPrimary, busy && styles.btnDisabled]}
