@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import {
-  request, setTokens, clearTokens, getRefreshToken, getToken,
+  request, setTokens, clearTokens, getRefreshToken, getToken, hasRefreshCredential,
   enableBiometricStorage, disableBiometricStorage, resetBiometricPrompt
 } from '../services/request'
 import * as biometric from '../services/biometric'
@@ -70,9 +70,9 @@ interface AuthState {
    * 读不出来也就无法吊销，只能清本地后回登录页重新登录。
    */
   logoutLocal: () => Promise<void>
-  /** 拉取并持久化用户信息 */
-  fetchProfile: () => Promise<void>
-  /** 启动初始化：有持久 refresh token 即视为登录态，再补拉 profile */
+  /** 拉取并持久化用户信息，返回是否成功拿到 profile */
+  fetchProfile: () => Promise<boolean>
+  /** 启动初始化：有持久 refresh token 时先拉 profile，成功才置登录态 */
   init: () => Promise<void>
   /** 指纹登录是否已开启（开关标记） */
   biometricEnabled: boolean
@@ -141,7 +141,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await setTokens(res.accessToken, res.refreshToken)
       // 记住本次登录手机号，下次打开登录页自动回填（登录过的设备一步直达）
       await setItem('last_login_phone', phone)
-      await get().fetchProfile()
+      // 改动说明（2026-12-15 首开空壳登录态修复）：profile 拉取失败不再置已登录
+      if (!(await get().fetchProfile())) throw new Error('获取用户信息失败，请稍后重试')
       // 改动说明（指纹登录）：新登录视为全新会话，允许下次冷启动重新尝试指纹
       resetBiometricPrompt()
       set({ isLoggedIn: true, loading: false, locked: false })
@@ -172,7 +173,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       )
       await setTokens(res.accessToken, res.refreshToken)
       await setItem('last_login_phone', phone)
-      await get().fetchProfile()
+      // 改动说明（2026-12-15 首开空壳登录态修复）：profile 拉取失败不再置已登录
+      if (!(await get().fetchProfile())) throw new Error('获取用户信息失败，请稍后重试')
       // 改动说明（指纹登录）：新登录视为全新会话，允许下次冷启动重新尝试指纹
       resetBiometricPrompt()
       set({ isLoggedIn: true, loading: false, locked: false })
@@ -197,7 +199,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         { method: 'POST', data: { provider, code, deviceId }, auth: false }
       )
       await setTokens(res.accessToken, res.refreshToken)
-      await get().fetchProfile()
+      // 改动说明（2026-12-15 首开空壳登录态修复）：静默登录同样以 profile 拉取成功为登录完成标志
+      if (!(await get().fetchProfile())) throw new Error('获取用户信息失败，请稍后重试')
       // 新登录视为全新会话，允许下次冷启动重新尝试指纹
       resetBiometricPrompt()
       set({ isLoggedIn: true, loading: false, locked: false })
@@ -247,6 +250,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ isLoggedIn: false, user: null, locked: false, biometricEnabled: false })
   },
 
+  /**
+   * 拉取并持久化用户信息。
+   * 返回值：true 表示已拿到并写入 profile；false 表示失败（网络/服务端/登录失效）。
+   * 改动说明（2026-12-15 首开空壳登录态修复）：原实现吞掉全部异常且无返回值，
+   *   init/登录动作无法分辨成败，失败时仍置 isLoggedIn=true 留下「已登录用户」空壳态；
+   *   登录失效类错误（UNAUTHORIZED / ACCOUNT_MERGED，令牌已被 request 层清除）顺带复位登录态。
+   */
   fetchProfile: async () => {
     try {
       const profile = await request<UserInfo>(API.PROFILE)
@@ -255,9 +265,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         await persistProfileFields(profile)
         // 改动说明（v1.4.28）：默认商户以服务端为准，拉到 profile 后同步给商户 store
         await useMerchantStore.getState().setDefaultFromServer(profile.defaultMerchantId ?? null)
+        return true
       }
-    } catch {
-      // profile 失败不在此登出（401 已由 request 拦截处理）；保留当前登录态判断
+      return false
+    } catch (err: any) {
+      if (err?.code === 'UNAUTHORIZED' || err?.code === 'ACCOUNT_MERGED') {
+        set({ isLoggedIn: false, user: null })
+      }
+      return false
     }
   },
 
@@ -289,9 +304,32 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
       return
     }
-    set({ isLoggedIn: true, locked: false })
-    await get().fetchProfile()
-    void useMerchantStore.getState().fetchApplications()
+    // 改动说明（2026-12-15 首开空壳登录态修复）：先拉 profile 成功才置已登录；
+    //   原实现在 fetchProfile 之前就 set isLoggedIn=true 且吞掉失败，首启 profile 失败后
+    //   整场停在「已登录用户 + 资料全空」，只能关掉重开恢复（重开后走静默登录）。
+    const profileOk = await get().fetchProfile()
+    if (profileOk) {
+      set({ isLoggedIn: true, locked: false })
+      void useMerchantStore.getState().fetchApplications()
+      return
+    }
+    // 恢复失败：指纹门禁锁定中且 refresh 仍在（临时故障）保持 locked，由遮罩重试解锁
+    if (gated && hasRefreshCredential()) {
+      set({ isLoggedIn: false })
+      return
+    }
+    set({ isLoggedIn: false, user: null, locked: false })
+    // 凭证已失效并被 request 层清理时，小程序端回退平台静默登录（与重开小程序同路径）
+    if (!hasRefreshCredential()) {
+      const fallbackPlatforms = getSocialPlatforms()
+      if (fallbackPlatforms.length > 0) {
+        try {
+          await get().loginWithSocial(fallbackPlatforms[0].provider)
+        } catch {
+          // 静默登录失败保留未登录态，由页面提示重试
+        }
+      }
+    }
   },
 
   /** 冷启动门禁重试：重新弹指纹并读回凭证，成功后恢复登录态（遮罩上的「重试指纹」） */
@@ -303,8 +341,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // 仍是取消/失败：保持锁定，由遮罩给出提示
       return false
     }
+    // 改动说明（2026-12-15）：同样以 profile 拉取成功作为解锁完成标志，避免解锁后留下空壳态
+    if (!(await get().fetchProfile())) {
+      set({ isLoggedIn: false, user: null, locked: true })
+      return false
+    }
     set({ locked: false, isLoggedIn: true })
-    await get().fetchProfile()
     void useMerchantStore.getState().fetchApplications()
     return true
   },
