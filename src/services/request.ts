@@ -48,6 +48,15 @@ export function getToken(): string | null {
   return accessToken
 }
 
+/**
+ * 是否本机仍持有可用于续期的 refresh 凭证（内存副本）。
+ * 改动说明（2026-12-15）：init 恢复/刷新失败后据此区分「凭证已失效被清理」与「临时故障凭证仍在」，
+ * 前者在小程序端回退静默登录，后者保持未登录等待下次启动恢复。
+ */
+export function hasRefreshCredential(): boolean {
+  return !!refreshCache || !!accessToken
+}
+
 /** 重置指纹尝试标记（登录/退出/手动重试时调用） */
 export function resetBiometricPrompt(): void {
   biometricPrompted = false
@@ -294,6 +303,13 @@ export async function request<T = any>(  url: string,
 
   // 业务端点 401：尝试刷新一次并重放；失效才清态，临时故障保留登录态
   if (res.statusCode === 401) {
+    // 改动说明（2026-12-15 合并账号）：被吸收空号的旧令牌在 API 侧返回 401 + ACCOUNT_MERGED，
+    //   刷新必然失效不可自愈，直接清本地凭证并抛出专用错误码，避免拖到刷新分支后留下空壳登录态
+    const errBody = (res.data || {}) as ApiErrorBody
+    if (errBody.code === 'ACCOUNT_MERGED') {
+      await clearTokens()
+      throw new ApiError(errBody.message || '账号已合并，请重新登录', 'ACCOUNT_MERGED', 401, errBody)
+    }
     const result = await refreshOnce()
     if (result === 'ok') {
       res = await send()
