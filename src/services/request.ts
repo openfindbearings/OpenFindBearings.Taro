@@ -74,21 +74,34 @@ export async function setTokens(access: string, refresh?: string): Promise<void>
   accessToken = access
   if (!refresh) return
   refreshCache = refresh
-  const protectedOk = (await biometric.isEnabled()) && (await biometric.saveProtected(refresh))
-  if (protectedOk) {
-    await removeItem(REFRESH_KEY)
-  } else {
-    await setItem(REFRESH_KEY, refresh)
+  // 改动说明（2026-12-16 半残状态修复）：写入前核实标记、门闩、令牌三者一致。
+  // 历史残局（标记开但门闩已被旧版 clearTokens 删掉）或写入失败时关闭指纹开关并降级明文，
+  // 避免标记继续悬空、每次冷启动都走进读不到凭证的指纹分支；健康设备仍写安全存储并删明文。
+  if (await biometric.isSwitchOn()) {
+    if (await biometric.hasLatch()) {
+      if (await biometric.saveProtected(refresh)) {
+        await removeItem(REFRESH_KEY)
+        return
+      }
+    }
+    await biometric.setEnabled(false)
+    await biometric.clearProtected()
   }
+  await setItem(REFRESH_KEY, refresh)
 }
 
-/** 清除令牌：内存 access/refresh 置空 + 删除明文与安全存储中的 refresh */
+/**
+ * 清除令牌：内存 access/refresh 置空 + 删除明文与安全存储中的令牌条目。
+ * 改动说明（2026-12-16 半残状态修复）：不再删除门闩（clearProtected），令牌过期/合并吊销后
+ * 开关标记与门闩保持完整，下次登录 setTokens 能继续写入受保护令牌；只有主动退出登录
+ * 才在 stores/auth.ts 的 logoutLocal 里调用 clearProtected + setEnabled(false) 彻底清理。
+ */
 export async function clearTokens(): Promise<void> {
   accessToken = null
   refreshCache = null
   biometricPrompted = false
   await removeItem(REFRESH_KEY)
-  await biometric.clearProtected()
+  await biometric.clearToken()
 }
 
 /**

@@ -44,9 +44,23 @@ export async function isSupported(): Promise<boolean> {
   }
 }
 
-/** 是否已开启指纹登录 */
-export async function isEnabled(): Promise<boolean> {
+/**
+ * 用户是否打开了指纹开关（只读普通存储中的意图标记，不校验凭证）。
+ * 改动说明（2026-12-16 半残状态修复）：标记与安全存储凭证可能不同步，
+ * 业务判断「现在能否走指纹」必须用 isEnabled()，本函数只用于识别并自愈残留标记。
+ */
+export async function isSwitchOn(): Promise<boolean> {
   return (await getItem(ENABLED_KEY)) === '1'
+}
+
+/**
+ * 指纹登录当前是否真正可用。
+ * 改动说明（2026-12-16 半残状态修复）：原实现只看开关标记，令牌失效/换绑等路径
+ * clearTokens 删掉门闩后标记仍为开，getRefreshToken 会进入指纹分支却读不到凭证，
+ * 既不弹框也不回退明文，冷启动直接变未登录。现要求「标记开 + 门闩与令牌都在」才算开启。
+ */
+export async function isEnabled(): Promise<boolean> {
+  return (await isSwitchOn()) && (await hasCredential())
 }
 
 /**
@@ -63,6 +77,19 @@ export async function hasCredential(): Promise<boolean> {
       Keychain.hasGenericPassword({ service: SERVICE_TOKEN }),
     ])
     return !!latch && !!token
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 本机是否存在门闩条目（只查存在性，不触发认证弹窗）。
+ * 改动说明（2026-12-16 半残状态修复）：用于区分「标记开着且门闩完好」与
+ * 「标记开着但门闩已丢失」的残局，后者需要在写入令牌时自愈关闭开关。
+ */
+export async function hasLatch(): Promise<boolean> {
+  try {
+    return await Keychain.hasGenericPassword({ service: SERVICE })
   } catch {
     return false
   }
@@ -164,15 +191,24 @@ export async function readProtected(): Promise<string | null> {
   }
 }
 
-/** 清除受保护凭证（令牌与门闩一并删除） */
-export async function clearProtected(): Promise<void> {
-  try {
-    await Keychain.resetGenericPassword({ service: SERVICE })
-  } catch {
-    // 凭证本就不存在时忽略
-  }
+/**
+ * 只清除令牌条目、保留门闩。
+ * 改动说明（2026-12-16 半残状态修复）：令牌自然过期/合并吊销时只清令牌，
+ * 门闩与开关标记保持完整，用户重新登录后仍可继续用指纹解锁，不再制造半残状态。
+ */
+export async function clearToken(): Promise<void> {
   try {
     await Keychain.resetGenericPassword({ service: SERVICE_TOKEN })
+  } catch {
+    // 条目本就不存在时忽略
+  }
+}
+
+/** 清除受保护凭证（令牌与门闩一并删除） */
+export async function clearProtected(): Promise<void> {
+  await clearToken()
+  try {
+    await Keychain.resetGenericPassword({ service: SERVICE })
   } catch {
     // 凭证本就不存在时忽略
   }
