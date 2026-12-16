@@ -240,12 +240,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await setItem('user_nickname', '')
     await setItem('user_phone', '')
     useMerchantStore.getState().reset()
-    // 改动说明（2026-12-14 真机修复）：clearTokens 连带删除门闩，若保留开关标记，
-    // 下次登录只写回令牌条目、门闩不会重建，冷启动会停在「已锁定」且指纹永远验不过。
-    // 指纹只是本机凭证的解锁器，凭证已清即无解锁对象，故退出登录同时关闭开关。
-    if (get().biometricEnabled) {
-      await biometric.setEnabled(false)
-    }
+    // 改动说明（2026-12-16 半残状态修复）：clearTokens 现在只清令牌保留门闩，
+    // 主动退出必须在此彻底清理——无论 store 标记是否健康（历史残局 store 可能为 false），
+    // 都清掉残余门闩并关闭开关，避免留下「标记开但门闩在/不在」的不一致状态。
+    await biometric.clearProtected()
+    await biometric.setEnabled(false)
     // 改动说明（2026-12-14 冷启动门禁）：主动退出/改验证码登录时一并解除锁定态
     set({ isLoggedIn: false, user: null, locked: false, biometricEnabled: false })
   },
@@ -353,6 +352,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   /** 读取本机指纹能力与开关状态 */
   loadBiometricState: async () => {
+    // 改动说明（2026-12-16 半残状态修复）：isEnabled 现要求「标记开 + 门闩与令牌都在」，
+    // 半残设备设置页会如实显示指纹关闭，而不是看起来开着却永远验不过。
     const [supported, enabled] = await Promise.all([biometric.isSupported(), biometric.isEnabled()])
     set({ biometricSupported: supported, biometricEnabled: enabled })
   },

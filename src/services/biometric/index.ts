@@ -15,8 +15,18 @@ export async function isSupported(): Promise<boolean> {
   return false
 }
 
-/** 是否已开启指纹登录（普通存储中的开关标记） */
+/** 是否打开了指纹开关（默认端无指纹，恒 false） */
+export async function isSwitchOn(): Promise<boolean> {
+  return false
+}
+
+/** 是否已开启指纹登录（默认端无凭证，恒 false） */
 export async function isEnabled(): Promise<boolean> {
+  return false
+}
+
+/** 本机是否存在门闩条目（默认端恒 false） */
+export async function hasLatch(): Promise<boolean> {
   return false
 }
 
@@ -46,6 +56,11 @@ export async function saveProtected(_value: string): Promise<boolean> {
  */
 export async function readProtected(): Promise<string | null> {
   return null
+}
+
+/** 只清除令牌条目（默认端无操作） */
+export async function clearToken(): Promise<void> {
+  // 默认端无安全存储
 }
 
 /** 清除受保护凭证（默认端无操作） */
