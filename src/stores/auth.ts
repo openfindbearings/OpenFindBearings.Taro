@@ -85,10 +85,13 @@ interface AuthState {
    */
   locked: boolean
   /**
-   * 冷启动门禁重试：重新弹一次系统指纹框并读回 refresh token。
-   * 成功则解除锁定、恢复登录态并补拉 profile；取消/失败返回 false，遮罩保持。
+   * 冷启动门禁验证：弹一次系统指纹框并读回 refresh token。
+   * 成功返回 true 并立即在后台恢复 profile（不等待网络），取消/失败返回 false，遮罩保持。
+   * 锁定态的关闭由 AppLockGate 在展示「验证通过」后调用 completeUnlock 完成。
    */
   retryBiometricUnlock: () => Promise<boolean>
+  /** 关闭冷启动门禁锁定态（由 AppLockGate 在验证通过后调用） */
+  completeUnlock: () => void
   /** 读取本机指纹能力与开关状态，供设置页与登录页展示 */
   loadBiometricState: () => Promise<void>
   /** 开启指纹登录：落凭证 + 系统校验 + 删除明文副本，返回是否成功 */
@@ -278,19 +281,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   init: async () => {
     // 改动说明（指纹登录）：先加载能力与开关，供设置页与登录后询问判断本机状态
     await get().loadBiometricState()
-    // 改动说明（2026-12-14 冷启动门禁）：开启指纹且本机确有凭证时，先置锁定态再读凭证。
-    // 这样全屏遮罩在系统指纹框出现之前就已就绪；用户取消指纹时停在遮罩上（凭证没丢），
-    // 不再像旧实现那样把「取消验证」当成「没有凭证」直接落到未登录。
+    // 改动说明（2026-12-16 冷启动解锁交接门禁组件）：开启指纹且本机确有凭证时只置锁定态，
+    // 不再在 init 里直接弹指纹并等待 /mobile/profile —— 系统指纹框关闭后遮罩要等网络返回才消失。
+    // 指纹验证、状态文案与后台资料恢复统一交给 AppLockGate 驱动。
     const gated = get().biometricEnabled && (await biometric.hasCredential())
-    if (gated) set({ locked: true })
+    if (gated) {
+      set({ locked: true })
+      return
+    }
     // access 仅内存，冷启动为空；以持久 refresh 是否存在判定登录态。
-    // 开启指纹时，getRefreshToken 会在此触发一次系统指纹校验
     const refresh = await getRefreshToken()
     if (!refresh && !getToken()) {
-      if (gated) {
-        // 指纹被取消/失败：保持 locked，等待「重试指纹」或「用验证码登录」出口
-        return
-      }
       // 改动说明（2026-12-12 小程序静默登录）：小程序取消登录页，冷启动无凭证时直接走平台登录；
       // App/H5 的 getSocialPlatforms 返回空数组，行为不变（仍停留在登录页）
       const platforms = getSocialPlatforms()
@@ -312,11 +313,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       void useMerchantStore.getState().fetchApplications()
       return
     }
-    // 恢复失败：指纹门禁锁定中且 refresh 仍在（临时故障）保持 locked，由遮罩重试解锁
-    if (gated && hasRefreshCredential()) {
-      set({ isLoggedIn: false })
-      return
-    }
     set({ isLoggedIn: false, user: null, locked: false })
     // 凭证已失效并被 request 层清理时，小程序端回退平台静默登录（与重开小程序同路径）
     if (!hasRefreshCredential()) {
@@ -331,23 +327,35 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  /** 冷启动门禁重试：重新弹指纹并读回凭证，成功后恢复登录态（遮罩上的「重试指纹」） */
+  /**
+   * 冷启动门禁验证：弹指纹并读回凭证。
+   * 改动说明（2026-12-16）：验证通过后立即返回，不再等待 /mobile/profile 再解锁；
+   * profile 转入后台恢复，成功才置 isLoggedIn（保留不出现空壳已登录态的口径），
+   * 失败保持未登录且不重新上锁。遮罩由 AppLockGate 在展示「验证通过」后关闭。
+   */
   retryBiometricUnlock: async () => {
-    // 首次尝试已在 init 里用掉一次弹窗机会，这里重置标记才能再次弹框
+    // 每次手动重试前重置标记，保证能够再次弹出系统指纹框
     resetBiometricPrompt()
     const refresh = await getRefreshToken()
     if (!refresh) {
-      // 仍是取消/失败：保持锁定，由遮罩给出提示
+      // 取消或验证失败：保持锁定，由遮罩提示点击指纹图标重试
       return false
     }
-    // 改动说明（2026-12-15）：同样以 profile 拉取成功作为解锁完成标志，避免解锁后留下空壳态
-    if (!(await get().fetchProfile())) {
-      set({ isLoggedIn: false, user: null, locked: true })
-      return false
-    }
-    set({ locked: false, isLoggedIn: true })
-    void useMerchantStore.getState().fetchApplications()
+    void (async () => {
+      const profileOk = await get().fetchProfile()
+      if (profileOk) {
+        set({ isLoggedIn: true })
+        void useMerchantStore.getState().fetchApplications()
+      } else {
+        set({ isLoggedIn: false, user: null })
+      }
+    })()
     return true
+  },
+
+  /** 关闭冷启动门禁锁定态（由 AppLockGate 在验证通过提示后调用） */
+  completeUnlock: () => {
+    set({ locked: false })
   },
 
   /** 读取本机指纹能力与开关状态 */
