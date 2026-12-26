@@ -1,4 +1,4 @@
-﻿# Taro API 对接说明 v1.5.14
+﻿# Taro API 对接说明 v1.5.15
 
 ## 概述
 
@@ -6,10 +6,16 @@ Taro 前端通过 Mobile BFF（`<your-bff-domain>/mobile/*`）访问后端 API�
 
 ## 变更日志
 
+### v1.5.15 (2026-12-26)
+
+- **新增公开登录能力接口**：`GET /mobile/auth/login-capabilities`（匿名）由 BFF 透传 Identity 能力；`src/services/config.ts` 补 `API.LOGIN_CAPABILITIES`；新增 `src/services/loginCapabilities.ts`（`getLoginCapabilities`/`isScenarioAvailable`/`FALLBACK_LOGIN_CAPABILITIES`），登录页据此动态显隐短信、密码、微信小程序、一键登录、抖音/支付宝小程序入口。
+- 响应结构：`{ success, password, sms, social, scenarios }`；仅布尔值与场景键，无任何密钥；失败时前端返回必需项兜底。
+
 ### v1.5.14 (2026-12-13)
 
 - **认证端点常量与现网对齐**：`src/services/config.ts` 的 `API` 认证段同步实际调用——删除已下线的 `REGISTER`（注册统一走验证码登录即注册）与 `DELETION`（注销入口已移除），新增 `LOGIN_SOCIAL`、`BIND_SOCIAL`、`BIND_PHONE`、`MY_LOGINS`（账号与安全页第三方绑定状态与手机号绑定/换绑）。
 - 认证接口汇总同步：`POST /mobile/auth/{login,login-sms,send-code,social-login,bind-social,bind-phone,refresh,logout}` + `GET /mobile/auth/logins`。
+- 同版追加：`GET /mobile/auth/login-capabilities`（公开登录能力，匿名，登录页动态显隐入口）。
 
 ### v1.5.13 (2026-12-03)
 
@@ -192,6 +198,7 @@ export function usableImage(url?: string | null): string
 export const API = {
   // 认证
   LOGIN: '/mobile/auth/login',
+  LOGIN_CAPABILITIES: '/mobile/auth/login-capabilities',
   REFRESH: '/mobile/auth/refresh',
   LOGIN_SMS: '/mobile/auth/login-sms',
   LOGIN_SOCIAL: '/mobile/auth/social-login',
