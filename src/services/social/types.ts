@@ -4,7 +4,7 @@
  */
 
 /** 传给 Identity 的 provider 键 */
-export type SocialProvider = 'wechat-mini' | 'douyin-mini'
+export type SocialProvider = 'wechat-mini' | 'douyin-mini' | 'alipay-mini'
 
 /** 当前端可用的一个小程序平台 */
 export interface SocialPlatform {

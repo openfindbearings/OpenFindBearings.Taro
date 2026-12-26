@@ -134,6 +134,7 @@ export function usableImage(url?: string | null): string {
 export const API = {
   /** 认证 */
   LOGIN: `${API_PREFIX}/auth/login`,
+  LOGIN_CAPABILITIES: `${API_PREFIX}/auth/login-capabilities`,
   // 改动说明（短信登录上线）：删除 REGISTER——注册页与 BFF /auth/register 已下线，
   // 注册统一走"验证码登录即注册"（LOGIN_SMS 对未注册手机号自动建号）
   REFRESH: `${API_PREFIX}/auth/refresh`,

@@ -16,6 +16,7 @@ import { request } from '../../services/request'
 import { API } from '../../services/config'
 import { getSocialPlatforms, getSocialCode } from '../../services/social'
 import type { SocialProvider } from '../../services/social/types'
+import { FALLBACK_LOGIN_CAPABILITIES, getLoginCapabilities, isScenarioAvailable, type LoginCapabilities } from '../../services/loginCapabilities'
 import { isChineseMobile } from '../../utils/validate'
 import { getItem, setItem } from '../../utils/storage'
 import './auth.scss'
@@ -43,8 +44,21 @@ export default function LoginPage() {
   const [scaffoldMin, setScaffoldMin] = useState(0)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const { login, loginSms, sendCode, loading, loginWithSocial } = useAuthStore()
-  // 改动说明（第三方登录）：小程序端返回微信/抖音平台，App/H5 返回空，据此决定入口显示
+  // 改动说明（第三方登录）：小程序端返回当前构建平台，App/H5 返回空；
+  // 再叠加 Identity 下发的租户登录能力：必需项（短信/密码/微信小程序）始终支持，可选项配置启用才显示。
   const socialPlatforms = getSocialPlatforms()
+  const [loginCaps, setLoginCaps] = useState<LoginCapabilities>(FALLBACK_LOGIN_CAPABILITIES)
+  const scenarioOfProvider = (provider: SocialProvider): string => {
+    if (provider === 'wechat-mini') return 'wechat-miniprogram'
+    if (provider === 'douyin-mini') return 'douyin-miniprogram'
+    return 'alipay-miniprogram'
+  }
+  const availableSocialPlatforms = socialPlatforms.filter((p) => {
+    if (!loginCaps.social) return false
+    const key = scenarioOfProvider(p.provider)
+    // 微信小程序是必需登录方式：只要社交登录开放就保留入口，其余第三方按配置启用显示
+    return key === 'wechat-miniprogram' ? true : isScenarioAvailable(loginCaps, key)
+  })
   // 改动说明（2026-12-12 小程序无登录页）：各小程序端直接走平台登录，
   // 本页在它们的场景下只作为静默登录失败后的重试入口，不展示手机号/密码表单
   const isMiniProgram = ['weapp', 'tt', 'alipay', 'swan', 'qq', 'jd']
@@ -59,6 +73,13 @@ export default function LoginPage() {
     // 改动说明（指纹登录）：登录页需感知本机能力与开关，登录成功后据此询问是否开启指纹
     void useAuthStore.getState().loadBiometricState()
     getItem('last_login_phone').then((p) => { if (p) setPhone(p) }).catch(() => { /* 无记录 */ })
+    let alive = true
+    void getLoginCapabilities().then((caps) => {
+      if (!alive) return
+      setLoginCaps(caps)
+      // 若租户关闭短信登录但开放密码登录，默认进入密码屏，避免停留在不可用验证码页
+      if (!caps.sms && caps.password) setStep('password')
+    })
     // 改动说明：H5 禁用 vh、RN 不支持 vh，统一用数值 minHeight 跨端撑满（同棋盘尺寸做法）
     try {
       const sys = Taro.getSystemInfoSync()
@@ -70,7 +91,10 @@ export default function LoginPage() {
       const padVertical = process.env.TARO_ENV === 'rn' ? 0 : 24 + 32
       if (sys.windowHeight && sys.windowHeight > navH) setScaffoldMin(sys.windowHeight - navH - padVertical)
     } catch { /* 取不到就退回自然流 */ }
-    return () => { if (timerRef.current) clearInterval(timerRef.current) }
+    return () => {
+      alive = false
+      if (timerRef.current) clearInterval(timerRef.current)
+    }
   }, [])
 
   /** 启动 60 秒重发倒计时 */
@@ -101,7 +125,7 @@ export default function LoginPage() {
    * 绑定失败不影响本次登录，下次进入登录页可再绑。
    */
   const bindCurrentSocial = async () => {
-    const platform = socialPlatforms[0]
+    const platform = availableSocialPlatforms[0]
     if (!platform) return
     const socialCode = await getSocialCode(platform.provider)
     if (!socialCode) return
@@ -207,7 +231,10 @@ export default function LoginPage() {
     }
   }
 
-  /** 底部图标占位（微信 / 一键登录未接入，点击提示） */
+  const isMiniProgramEnv = ['weapp', 'tt', 'alipay', 'swan', 'qq', 'jd']
+    .includes(process.env.TARO_ENV || '')
+
+  /** 底部图标占位（短信/密码/社交登录与可选一键登录） */
   const methodItem = (name: string, label: string, bg: string, onClick: () => void) => (
     <View className='auth-method' onClick={onClick}>
       <View className='auth-method-icon' style={{ backgroundColor: bg }}>
@@ -235,25 +262,27 @@ export default function LoginPage() {
       <View className='auth-methods'>
         {/* 改动说明：图标圆底配色由三灰一绿改为多色区分（验证码青/密码蓝/指纹紫/微信品牌绿不动/一键橙），
             两种方式互切的第一枚颜色也不同，白色图标不变，深浅主题均安全，避免整行灰调雷同 */}
+        {/* 改动说明：短信/密码为必需登录方式，遵循租户登录方式开关；当前屏只展示可切换到的那一项 */}
         {step === 'password'
-          ? methodItem('shield', '验证码登录', '#14B8A6', () => { setMsg(''); setStep('phone') })
-          : methodItem('lock', '密码登录', '#3B82F6', () => { setMsg(''); setStep('password') })}
-        {/* 改动说明（2026-12-14 应用门禁）：登录页不再提供指纹入口——指纹不是登录方式，
-            只是本机凭证的解锁器。退出登录后凭证已删，此时应老实走验证码/密码/第三方登录；
-            开启指纹后的解锁统一由 AppLockGate 在冷启动与后台超时回前台时处理。 */}
-        {/* 改动说明（第三方登录）：小程序端用微信/抖音一键登录，App/H5 保留占位提示 */}
-        {socialPlatforms.map((p) => methodItem(
+          ? (loginCaps.sms ? methodItem('shield', '验证码登录', '#14B8A6', () => { setMsg(''); setStep('phone') }) : null)
+          : (loginCaps.password ? methodItem('lock', '密码登录', '#3B82F6', () => { setMsg(''); setStep('password') }) : null)}
+        {/* 改动说明（第三方登录）：小程序端用微信/抖音一键登录页面主按钮；App/H5 社交平台为空不展示占位 */}
+        {availableSocialPlatforms.map((p) => methodItem(
           'message-circle',
           p.label,
           p.provider === 'wechat-mini' ? '#07C160' : '#161823',
           () => onLoginBySocial(p.provider)
         ))}
-        {!socialPlatforms.length && methodItem('message-circle', '微信登录', '#07C160', () =>
-          Taro.showToast({ title: '微信登录即将上线', icon: 'none' }))}
-        {/* 「本机号码一键登录」是运营商号码认证能力，仅 App 端有意义，小程序不展示 */}
-        {process.env.TARO_ENV !== 'weapp' && process.env.TARO_ENV !== 'tt' &&
-          methodItem('smartphone', '一键登录', '#F59E0B', () =>
-            Taro.showToast({ title: '本机号码一键登录即将上线', icon: 'none' }))}
+        {/* 本机号码一键登录是可选配置项：仅租户已启用且当前端支持（非小程序）时显示 */}
+        {!isMiniProgramEnv && isScenarioAvailable(loginCaps, 'oneclick-login') &&
+          methodItem('smartphone', '一键登录', '#F59E0B', () => {
+            if (!ensureAgree()) return
+            // 通用配置与入口已就绪；真实运营商号码认证适配器接入后在此发起取号（当前不伪造登录态）
+            Taro.showToast({ title: '本机号码一键登录通道待接入', icon: 'none' })
+          })}
+        {/* 改动说明（2026-12-14 应用门禁）：登录页不再提供指纹入口——指纹不是登录方式，
+            只是本机凭证的解锁器。退出登录后凭证已删，此时应老实走验证码/密码/第三方登录；
+            开启指纹后的解锁统一由 AppLockGate 在冷启动与后台超时回前台时处理。 */}
       </View>
     </>
   )
@@ -294,18 +323,18 @@ export default function LoginPage() {
     </View>
   )
 
-  /** 主按钮文案与动作随步骤切换；小程序端固定为平台一键登录 */
+  /** 主按钮文案与动作随步骤切换；小程序端按租户能力展示可用平台一键登录 */
   const primary = isMiniProgram
     ? {
-      text: loading ? '登录中…' : (socialPlatforms[0]?.label ?? '登录'),
-      busy: loading,
-      act: () => { const p = socialPlatforms[0]; if (p) void onLoginBySocial(p.provider) }
+      text: loading ? '登录中…' : (availableSocialPlatforms[0]?.label ?? '暂无可用登录方式'),
+      busy: loading || !availableSocialPlatforms.length,
+      act: () => { const p = availableSocialPlatforms[0]; if (p) void onLoginBySocial(p.provider) }
     }
     : step === 'phone'
-      ? { text: sending ? '发送中…' : '获取验证码', busy: sending, act: onSendCode }
+      ? { text: sending ? '发送中…' : (loginCaps.sms ? '获取验证码' : '暂无可用登录方式'), busy: sending || !loginCaps.sms, act: onSendCode }
       : step === 'code'
-        ? { text: loading ? '登录中…' : '登录', busy: loading, act: onLoginByCode }
-        : { text: loading ? '登录中…' : '登录', busy: loading, act: onLoginByPassword }
+        ? { text: loading ? '登录中…' : (loginCaps.sms ? '登录' : '暂无可用登录方式'), busy: loading || !loginCaps.sms, act: onLoginByCode }
+        : { text: loading ? '登录中…' : (loginCaps.password ? '登录' : '暂无可用登录方式'), busy: loading || !loginCaps.password, act: onLoginByPassword }
 
   /** 标题/副标题随步骤切换；小程序端为平台登录文案
    * 改动说明：屏1 副标题由"验证后自动登录"改为直白点明"自动创建账号"，
@@ -372,11 +401,13 @@ export default function LoginPage() {
                 onInput={(e) => setPassword(e.detail.value)}
               />
             </View>
-            {/* 2026-12-12：未设过密码的账号（验证码注册用户）密码登录必然失败，给出明确出路 */}
-            <Text style={{ ...fs(12), color: t.textTertiary, marginTop: 8 }}>
-              未设置密码？
-              <Text style={{ color: t.primaryText }} onClick={() => { setMsg(''); setStep('phone') }}>用验证码登录</Text>
-            </Text>
+            {/* 2026-12-12：未设过密码的账号（验证码注册用户）密码登录必然失败，给出明确出路；租户关闭短信登录时不显示 */}
+            {loginCaps.sms && (
+              <Text style={{ ...fs(12), color: t.textTertiary, marginTop: 8 }}>
+                未设置密码？
+                <Text style={{ color: t.primaryText }} onClick={() => { setMsg(''); setStep('phone') }}>用验证码登录</Text>
+              </Text>
+            )}
           </>
         )}
 
